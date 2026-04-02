@@ -1,0 +1,277 @@
+---
+title: "AI Tools"
+description: "Use AI-powered features in pgAdmin to generate SQL from natural language, get query performance insights, and run security, performance, and design reports on your databases."
+---
+
+pgAdmin includes a set of AI-powered features that use Large Language Models (LLMs) to help you work with your databases more efficiently. These features require an LLM provider to be configured in pgAdmin's Preferences.
+
+AI capabilities in pgAdmin include:
+
+- **AI Assistant** in the Query Tool — generate SQL from natural language and refine queries conversationally.
+- **AI Insights** in the Explain panel — identify performance bottlenecks and get optimization recommendations for query plans.
+- **AI Reports** — generate security, performance, and schema design reports for your servers and databases.
+
+## Prerequisites
+
+<Steps>
+  <Step title="Enable AI features on the server">
+    Set `LLM_ENABLED = True` in `config_local.py` (or `config_system.py`). This is required before AI features are available to any user.
+  </Step>
+  <Step title="Configure an LLM provider">
+    Go to **File → Preferences → AI** and select a provider. See the [Configuring an LLM provider](#configuring-an-llm-provider) section below.
+  </Step>
+</Steps>
+
+## Configuring an LLM provider
+
+pgAdmin supports four LLM providers:
+
+<AccordionGroup>
+  <Accordion title="Anthropic">
+    Uses Claude models from Anthropic, or any Anthropic-compatible API endpoint.
+
+    | Field | Description |
+    |---|---|
+    | **API URL** | Custom endpoint URL. Leave empty to use the default (`https://api.anthropic.com/v1`). |
+    | **API Key File** | Path to a file containing your Anthropic API key (from [console.anthropic.com](https://console.anthropic.com/)). The `~` prefix is expanded to the home directory of the pgAdmin server process user. Optional if your custom URL does not require authentication. |
+    | **Model** | The Claude model to use (e.g., `claude-sonnet-4-20250514`). |
+
+    Requires an active internet connection.
+  </Accordion>
+  <Accordion title="OpenAI">
+    Uses GPT models from OpenAI, or any OpenAI-compatible API endpoint (e.g., LiteLLM, LM Studio, EXO, or other local inference servers).
+
+    | Field | Description |
+    |---|---|
+    | **API URL** | Custom endpoint URL. Leave empty to use the default (`https://api.openai.com/v1`). Include the `/v1` path prefix if required by your provider. |
+    | **API Key File** | Path to a file containing your OpenAI API key (from [platform.openai.com](https://platform.openai.com/)). The `~` prefix is expanded to the home directory of the pgAdmin server process user. Optional when using a custom URL that does not require authentication. |
+    | **Model** | The GPT model to use (e.g., `gpt-4`). |
+
+    Requires an active internet connection. The OpenAI provider with a custom API URL can also be used to connect to Docker Model Runner and other local inference servers.
+  </Accordion>
+  <Accordion title="Ollama">
+    Uses locally-hosted open-source models via Ollama. Requires a running Ollama instance on your network.
+
+    | Field | Description |
+    |---|---|
+    | **API URL** | URL of your Ollama server (default: `http://localhost:11434`). |
+    | **Model** | The Ollama model name (e.g., `llama2`, `mistral`). |
+
+    No API key required. No internet connection required.
+  </Accordion>
+  <Accordion title="Docker Model Runner">
+    Uses models running in Docker Desktop's built-in model runner. Requires Docker Desktop 4.40 or later.
+
+    | Field | Description |
+    |---|---|
+    | **API URL** | URL of the Docker Model Runner API (default: `http://localhost:12434`). |
+    | **Model** | Select from available models or enter a custom model name. |
+
+    No API key required. No internet connection required.
+  </Accordion>
+</AccordionGroup>
+
+After selecting and configuring a provider, click **Save**.
+
+<Note>
+  API usage with cloud providers (Anthropic, OpenAI) may incur costs depending on your provider's pricing model. Local providers (Ollama, Docker Model Runner) are free to use.
+</Note>
+
+## AI Assistant (Query Tool)
+
+The AI Assistant is available in the **AI Assistant** tab in the upper panel of the Query Tool. It generates SQL from natural language and supports multi-turn conversation to refine queries iteratively.
+
+<Steps>
+  <Step title="Open the AI Assistant tab">
+    Click the **AI Assistant** tab in the Query Tool's upper panel, or click the AI Assistant toolbar button.
+  </Step>
+  <Step title="Describe the query you need">
+    Type a description in plain language. For example:
+
+    `Show me the top 10 customers by total order value in the last 90 days`
+  </Step>
+  <Step title="Submit">
+    Press Enter or click the send button.
+  </Step>
+  <Step title="Use the generated SQL">
+    The AI returns a response with syntax-highlighted SQL and action buttons:
+    - **Insert** — inserts the SQL at the cursor position in the SQL Editor.
+    - **Replace** — replaces all SQL Editor content with the generated SQL.
+    - **Copy** — copies the SQL to the clipboard.
+  </Step>
+  <Step title="Refine iteratively">
+    Follow up with additional requests in the same conversation. For example: `also group the results by region`. The AI retains context from earlier messages.
+  </Step>
+</Steps>
+
+**Tips for better results:**
+- Reference specific table and column names when you know them.
+- Describe the desired output format (e.g., `show count by category`).
+- For complex requirements, break them into smaller steps.
+- Click **Clear** to start a fresh conversation.
+
+<Warning>
+  The AI uses database schema inspection to understand your structure. All generated SQL should be reviewed before execution. The AI Assistant supports SELECT, INSERT, UPDATE, DELETE, and DDL statements.
+</Warning>
+
+## AI Insights (Explain panel)
+
+When an AI provider is configured, an **AI Insights** tab appears in the Explain panel after running EXPLAIN or EXPLAIN ANALYZE.
+
+Switch to the **AI Insights** tab to receive an analysis of the execution plan. The AI identifies:
+
+**Performance bottlenecks**, such as:
+- Sequential scans on large tables that could benefit from an index.
+- Large discrepancies between estimated and actual row counts.
+- Expensive sort or hash operations.
+- Nested loops with high iteration counts.
+
+**Recommendations**, such as:
+- `CREATE INDEX` statements with appropriate columns.
+- `ANALYZE` commands to refresh table statistics.
+- Configuration parameter adjustments.
+- Query restructuring suggestions.
+
+Recommendations that include SQL have **Copy** and **Insert** action buttons. Click **Regenerate** to request a new analysis of the same plan.
+
+<Warning>
+  AI analysis is generated on-demand when you first click the AI Insights tab, or when a new explain plan is generated while the tab is active. Evaluate all suggested changes carefully before applying them to production.
+</Warning>
+
+## AI Reports
+
+AI Reports provide AI-generated analysis of your PostgreSQL servers, databases, and schemas. Access them from **Tools → AI Reports**.
+
+### Security reports
+
+Analyzes your server, database, or schema for security vulnerabilities and configuration issues.
+
+<Steps>
+  <Step title="Select an object">
+    In the Object Explorer, select a server, database, or schema.
+  </Step>
+  <Step title="Open the report">
+    Go to **Tools → AI Reports → Security**, or right-click the object and select **Security**.
+  </Step>
+  <Step title="Review the report">
+    The report opens in a new tab and includes:
+    - **Security Findings** — identified vulnerabilities and concerns.
+    - **Risk Assessment** — severity levels (Critical, High, Medium, Low) for each finding.
+    - **Recommendations** — specific remediation steps.
+    - **Best Practices** — general PostgreSQL security guidance.
+  </Step>
+</Steps>
+
+**Report scope by object level:**
+- **Server** — server configuration, authentication settings, roles, and permissions.
+- **Database** — database-specific security settings, role access, and object permissions.
+- **Schema** — schema permissions, object ownership, and access controls.
+
+### Performance reports
+
+Analyzes query performance, configuration settings, and provides optimization recommendations.
+
+<Steps>
+  <Step title="Select an object">
+    In the Object Explorer, select a server or database.
+  </Step>
+  <Step title="Open the report">
+    Go to **Tools → AI Reports → Performance**, or right-click the object and select **Performance**.
+  </Step>
+  <Step title="Review the report">
+    The report includes:
+    - **Performance Metrics** — key indicators and statistics.
+    - **Configuration Analysis** — review of relevant configuration parameters.
+    - **Query Optimization** — recommendations for slow queries.
+    - **Index Recommendations** — suggestions for adding, removing, or modifying indexes.
+    - **Capacity Planning** — resource utilization trends and recommendations.
+  </Step>
+</Steps>
+
+**Report scope by object level:**
+- **Server** — server configuration parameters, resource utilization, and overall performance metrics.
+- **Database** — database-specific configuration, query performance, index usage, and table statistics.
+
+### Design review reports
+
+Analyzes your schema structure and recommends improvements for normalization, naming conventions, and PostgreSQL best practices.
+
+<Steps>
+  <Step title="Select an object">
+    In the Object Explorer, select a database or schema.
+  </Step>
+  <Step title="Open the report">
+    Go to **Tools → AI Reports → Design**, or right-click the object and select **Design**.
+  </Step>
+  <Step title="Review the report">
+    The report includes:
+    - **Schema Structure Analysis** — review of table structures, relationships, and constraints.
+    - **Normalization Review** — recommendations for 1NF, 2NF, 3NF normalization.
+    - **Naming Conventions** — suggestions for consistent naming patterns.
+    - **Data Type Usage** — review of data type choices and recommendations.
+    - **Index Design** — analysis of your indexing strategy.
+    - **Best Practices** — general PostgreSQL schema design guidance.
+  </Step>
+</Steps>
+
+**Report scope by object level:**
+- **Database** — overall structure, schema organization, and cross-schema dependencies.
+- **Schema** — tables, views, functions, and other objects within the schema.
+
+## Working with report output
+
+All reports open in a dedicated tab with the following toolbar actions:
+
+| Action | Description |
+|---|---|
+| **Stop** | Cancel the report generation in progress. |
+| **Regenerate** | Generate a fresh report for the same object. |
+| **Download** | Download the report as a Markdown (`.md`) file. The filename includes the report type, object name, and date. |
+
+Reports are formatted as Markdown with syntax highlighting for embedded SQL. You can select and copy text from any report.
+
+You can generate and view multiple reports simultaneously — each opens in its own tab. Panel titles show the object name and report type for easy identification.
+
+## Privacy and data handling
+
+<AccordionGroup>
+  <Accordion title="What data is sent to the LLM provider?">
+    AI features send database schema metadata (table names, column names, data types, constraints) to the configured LLM provider. For AI Reports, additional diagnostic information such as configuration parameters, statistics, and query plans may also be sent.
+
+    Actual row data from your tables is not sent to the LLM provider.
+  </Accordion>
+  <Accordion title="Cloud vs. local providers">
+    When using Anthropic or OpenAI, schema information is sent to their cloud APIs and is subject to their privacy and data retention policies. Check your provider's documentation for details.
+
+    When using Ollama or Docker Model Runner, all processing happens locally. No data leaves your network.
+  </Accordion>
+  <Accordion title="API costs">
+    Cloud providers (Anthropic, OpenAI) charge for API usage based on token consumption. Complex schemas and long conversations use more tokens. Local providers (Ollama, Docker Model Runner) are free to use.
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title='"AI features are disabled in the server configuration"'>
+    The pgAdmin administrator has disabled AI features. Ask your administrator to set `LLM_ENABLED = True` in `config_local.py` and restart the pgAdmin server.
+  </Accordion>
+  <Accordion title='"Please configure an LLM provider in Preferences"'>
+    Go to **File → Preferences → AI** and configure a provider before using any AI features.
+  </Accordion>
+  <Accordion title='"Please connect to the server/database first"'>
+    Establish a connection to the target server or database before generating a report.
+  </Accordion>
+  <Accordion title="API connection errors">
+    - Verify your API key is correct (Anthropic and OpenAI).
+    - Check your internet connection (cloud providers).
+    - For Ollama, confirm the Ollama server is running and accessible at the configured URL.
+    - For Docker Model Runner, confirm Docker Desktop 4.40+ is running with the model runner enabled.
+    - Check that your firewall allows outbound connections to the provider's API.
+  </Accordion>
+  <Accordion title="Report generation fails">
+    - Check the pgAdmin server logs for detailed error messages.
+    - Verify the database connection is still active.
+    - Confirm the selected model is available under your provider account or subscription.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,138 @@
+---
+title: "Deployment overview"
+description: "pgAdmin 4 can be deployed as a desktop application, a web server application, or a Docker container. Choose the mode that fits your environment."
+---
+
+pgAdmin 4 supports three deployment modes. Pre-compiled and configured installation packages are available for a number of platforms — use an installer whenever one is available for your environment. If a package is not available, or you need a custom setup, the pages below explain how to configure each mode manually.
+
+## Deployment modes
+
+<CardGroup cols={3}>
+  <Card title="Desktop" icon="desktop" href="/getting-started/desktop-deployment">
+    Run pgAdmin as a native app on Windows, macOS, or Linux using the Electron runtime.
+  </Card>
+  <Card title="Server" icon="server" href="/getting-started/server-deployment">
+    Deploy behind Apache HTTPD, Nginx, Gunicorn, or uWSGI for multi-user team environments.
+  </Card>
+  <Card title="Container" icon="docker" href="/getting-started/container-deployment">
+    Run the official `dpage/pgadmin4` Docker image with server mode pre-configured.
+  </Card>
+</CardGroup>
+
+## Choosing a deployment mode
+
+<Tabs>
+  <Tab title="Desktop">
+    Use desktop mode when you want to run pgAdmin on a personal workstation without configuring a web server.
+
+    The desktop runtime is based on [Electron](https://www.electronjs.org/). When launched, it starts a local Python server and renders the pgAdmin UI in a native window. No browser is required.
+
+    **Best for:**
+    - Individual developers and DBAs
+    - Workstations running Windows, macOS, or Linux
+    - Situations where you want a self-contained install with no external dependencies
+
+    In desktop mode, pgAdmin uses an automatic default login — no password prompt. Configuration is stored locally in a SQLite database.
+
+    See [Desktop deployment](/getting-started/desktop-deployment) for setup instructions.
+  </Tab>
+  <Tab title="Server">
+    Use server mode when multiple users need to access a shared pgAdmin instance over a network.
+
+    In server mode, users must log in before they can use pgAdmin. An initial superuser account is created during setup, and that user can add additional accounts through the **User Management** dialog. Each user sees only the server definitions associated with their own login.
+
+    File storage is restricted to a virtual root directory per user under the path set by `STORAGE_DIR`, so users do not have access to the full server filesystem.
+
+    **Best for:**
+    - Teams sharing a central pgAdmin instance
+    - Enterprise environments requiring user authentication and access control
+    - Deployments behind Apache HTTPD, Nginx, Gunicorn, or uWSGI
+
+    <Warning>
+      Do not disable `SERVER_MODE` if you are running pgAdmin on a web server. Desktop mode uses automatic login and is not suitable for networked deployments.
+    </Warning>
+
+    See [Server deployment](/getting-started/server-deployment) for setup instructions.
+  </Tab>
+  <Tab title="Container">
+    Use the container image when you want a portable, reproducible pgAdmin deployment without installing Python or configuring a web server on the host.
+
+    The official image is published at [hub.docker.com/r/dpage/pgadmin4](https://hub.docker.com/r/dpage/pgadmin4) and runs in server mode with security settings pre-configured.
+
+    **Best for:**
+    - Cloud and Kubernetes environments
+    - Docker Compose stacks alongside a containerized PostgreSQL instance
+    - CI/CD pipelines that need a throwaway pgAdmin instance
+
+    Pull the image with:
+
+    ```bash
+    docker pull dpage/pgadmin4:latest
+    ```
+
+    Available tags include `latest`, a specific version such as `9.14`, a major version such as `9`, and `snapshot` for the latest nightly build.
+
+    See [Container deployment](/getting-started/container-deployment) for full environment variable reference and examples.
+  </Tab>
+</Tabs>
+
+## Quick comparison
+
+| | Desktop | Server | Container |
+|---|---|---|---|
+| Authentication | Automatic (no login) | Required (multi-user) | Required (multi-user) |
+| Supported platforms | Windows, macOS, Linux | Any OS with Python | Any Docker host |
+| Web server required | No | Yes (or Gunicorn/uWSGI) | No (Gunicorn included) |
+| Multi-user support | No | Yes | Yes |
+| Suitable for production | No | Yes | Yes |
+
+## Prerequisites
+
+Before building or running pgAdmin 4 from source, ensure the following are installed:
+
+<Steps>
+  <Step title="Install Node.js 20 or later">
+    Download from [nodejs.org](https://nodejs.org/en/download). Node.js is required to build the JavaScript bundle.
+  </Step>
+  <Step title="Enable Corepack and install yarn">
+    ```bash
+    corepack enable
+    ```
+    Corepack adds the `yarn` binary to your `PATH`. yarn is used to install JavaScript dependencies and build the frontend bundle.
+  </Step>
+  <Step title="Install Python 3.9 or later">
+    Download from [python.org](https://www.python.org/downloads/). Python 3.9 and above are supported.
+  </Step>
+  <Step title="Install a PostgreSQL server">
+    Download from [postgresql.org](https://www.postgresql.org/download). A running PostgreSQL server is required for pgAdmin to connect to.
+  </Step>
+</Steps>
+
+<Tip>
+  Use a Python virtual environment to isolate pgAdmin's dependencies from the system Python environment. Create one with `python3 -m venv venv` and activate it with `source venv/bin/activate` before installing requirements.
+</Tip>
+
+## Configuration
+
+All three deployment modes share a common configuration system based on `config.py`. You can override any setting by creating a `config_local.py` file alongside `config.py`. Settings in `config_local.py` take precedence over `config.py`.
+
+The key setting that controls deployment behavior is `SERVER_MODE`:
+
+```python
+# config_local.py example
+import os
+
+# True = server mode (multi-user, requires login)
+# False = desktop mode (automatic login)
+SERVER_MODE = True
+
+# Directory for log, session, and storage files
+DATA_DIR = '/var/lib/pgadmin4'
+
+LOG_FILE = '/var/log/pgadmin4/pgadmin4.log'
+SQLITE_PATH = os.path.join(DATA_DIR, 'pgadmin4.db')
+SESSION_DB_PATH = os.path.join(DATA_DIR, 'sessions')
+STORAGE_DIR = os.path.join(DATA_DIR, 'storage')
+```
+
+See the [Configuration reference](/configuration/config-reference) for the full list of available settings.

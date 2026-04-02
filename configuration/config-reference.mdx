@@ -1,0 +1,441 @@
+---
+title: 'Configuration reference'
+description: 'A reference for all config.py settings and how to override them safely using config_local.py.'
+---
+
+pgAdmin reads multiple configuration files at startup. These files control options that must be set before the application starts, that administrators may want to enforce across an organization, or that are too rarely changed to warrant a UI setting.
+
+<Warning>
+  Never edit `config.py` directly. It is overwritten on every upgrade. Put your customizations in `config_local.py` instead.
+</Warning>
+
+## Configuration file load order
+
+pgAdmin reads configuration files in the following order. Each file can override settings from the previous one.
+
+| File | Purpose |
+|---|---|
+| `config.py` | Main configuration file. Read-only reference — do not edit. |
+| `config_distro.py` | Created by packagers for distribution-specific paths and defaults. Optional. |
+| `config_local.py` | Created by you for local overrides. This is the correct file to edit. Optional. |
+| `config_system.py` | Created by system administrators for organization-wide settings. Stored in a secure, non-user-writable location. Optional. |
+
+The `config_system.py` file is loaded from a platform-specific path:
+
+| Platform | Location |
+|---|---|
+| Linux | `/etc/pgadmin/config_system.py` |
+| macOS | `/Library/Preferences/pgadmin/config_system.py` |
+| Windows | `%CommonProgramFiles%\pgadmin\config_system.py` |
+
+<Note>
+  If you change `SERVER_MODE` or `DATA_DIR` in an override file, you must also redefine any derived paths — including `LOG_FILE`, `SQLITE_PATH`, `SESSION_DB_PATH`, `STORAGE_DIR`, `KERBEROS_CCACHE_DIR`, and `AZURE_CREDENTIAL_CACHE_DIR` — unless you want them recalculated from the new `DATA_DIR`.
+</Note>
+
+## How to create config_local.py
+
+Create `config_local.py` in the same directory as `config.py`. You only need to include the settings you want to change.
+
+```python config_local.py
+# Example config_local.py for a server-mode deployment
+
+SERVER_MODE = True
+DEFAULT_SERVER = '0.0.0.0'
+DEFAULT_SERVER_PORT = 5050
+
+MAIL_SERVER = 'smtp.example.com'
+MAIL_PORT = 587
+MAIL_USE_TLS = True
+MAIL_USERNAME = 'pgadmin@example.com'
+MAIL_PASSWORD = 'your-smtp-password'
+SECURITY_EMAIL_SENDER = 'pgadmin@example.com'
+
+# Increase query history retention
+MAX_QUERY_HIST_STORED = 50
+
+# Use an external PostgreSQL database for pgAdmin's own config
+CONFIG_DATABASE_URI = 'postgresql://pgadmin:secret@db-host:5432/pgadmin_config'
+```
+
+---
+
+## Settings reference
+
+### Server mode
+
+<AccordionGroup>
+  <Accordion title="SERVER_MODE">
+    Controls whether pgAdmin runs in web server mode (requiring user login) or desktop mode (automatic default login).
+
+    ```python
+    SERVER_MODE = True
+    ```
+
+    **Default:** `True`
+
+    <Warning>
+      Do not set `SERVER_MODE = False` when running on a web server. Desktop mode disables authentication entirely.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="DEFAULT_SERVER">
+    The IP address the built-in web server listens on.
+
+    ```python
+    DEFAULT_SERVER = '127.0.0.1'
+    ```
+
+    **Default:** `'127.0.0.1'`
+
+    Set to `'0.0.0.0'` to listen on all interfaces. This is only appropriate for debugging or testing — production deployments should run as a WSGI application behind a web server.
+  </Accordion>
+
+  <Accordion title="DEFAULT_SERVER_PORT">
+    The port the built-in web server listens on.
+
+    ```python
+    DEFAULT_SERVER_PORT = 5050
+    ```
+
+    **Default:** `5050`
+  </Accordion>
+</AccordionGroup>
+
+### Data directory
+
+<AccordionGroup>
+  <Accordion title="DATA_DIR">
+    The root directory for pgAdmin's runtime data, including the SQLite database, session files, logs, and storage. Most other path settings are derived from this value.
+
+    The default location depends on the platform and mode:
+
+    | Platform | Server mode | Desktop mode |
+    |---|---|---|
+    | Linux/macOS | `/var/lib/pgadmin` | `~/.pgadmin/` |
+    | Windows | `%APPDATA%\pgAdmin` | `%APPDATA%\pgAdmin` |
+
+    ```python
+    DATA_DIR = '/var/lib/pgadmin'
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Database
+
+<AccordionGroup>
+  <Accordion title="SQLITE_PATH">
+    Path to the SQLite database file used to store user accounts, preferences, and server definitions.
+
+    ```python
+    SQLITE_PATH = '/var/lib/pgadmin/pgadmin4.db'
+    ```
+
+    **Default:** `<DATA_DIR>/pgadmin4.db`
+
+    This setting is ignored when `CONFIG_DATABASE_URI` is set to a non-empty value.
+  </Accordion>
+
+  <Accordion title="CONFIG_DATABASE_URI">
+    Connection string for an external database backend. When set to an empty string (the default), pgAdmin uses SQLite. Set this to a SQLAlchemy-compatible URI to use PostgreSQL or another supported database.
+
+    ```python
+    # Use PostgreSQL as the config database
+    CONFIG_DATABASE_URI = 'postgresql://pgadmin:secret@localhost:5432/pgadmin_config'
+
+    # Use SQLite (default)
+    CONFIG_DATABASE_URI = ''
+    ```
+
+    **Default:** `''` (uses SQLite)
+
+    See [External database](/configuration/external-database) for full details.
+  </Accordion>
+
+  <Accordion title="CONFIG_DATABASE_CONNECTION_POOL_SIZE">
+    The size of the SQLAlchemy connection pool used for the config database. Set to `0` to remove the limit.
+
+    ```python
+    CONFIG_DATABASE_CONNECTION_POOL_SIZE = 5
+    ```
+
+    **Default:** `5`
+  </Accordion>
+
+  <Accordion title="CONFIG_DATABASE_CONNECTION_MAX_OVERFLOW">
+    The number of connections allowed to overflow beyond `CONFIG_DATABASE_CONNECTION_POOL_SIZE`.
+
+    ```python
+    CONFIG_DATABASE_CONNECTION_MAX_OVERFLOW = 100
+    ```
+
+    **Default:** `100`
+  </Accordion>
+
+  <Accordion title="MAX_QUERY_HIST_STORED">
+    Maximum number of query history entries stored per user, per server, per database.
+
+    ```python
+    MAX_QUERY_HIST_STORED = 20
+    ```
+
+    **Default:** `20`
+  </Accordion>
+</AccordionGroup>
+
+### Security
+
+<AccordionGroup>
+  <Accordion title="MASTER_PASSWORD_REQUIRED">
+    When `True`, pgAdmin requires a master password to encrypt and decrypt saved server passwords. Applicable in desktop mode only.
+
+    ```python
+    MASTER_PASSWORD_REQUIRED = True
+    ```
+
+    **Default:** `True`
+  </Accordion>
+
+  <Accordion title="MASTER_PASSWORD_HOOK">
+    Path to an external script or program that returns an encryption key. Used in server mode when authentication is via OAuth2, Kerberos, or webserver. You can pass the current username to the script using `%u`.
+
+    ```python
+    MASTER_PASSWORD_HOOK = '/usr/local/bin/passwdgen_script.sh %u'
+    ```
+
+    **Default:** `None`
+  </Accordion>
+
+  <Accordion title="ENHANCED_COOKIE_PROTECTION">
+    When `True`, session cookies are bound to the client's IP address, making stolen cookies unusable from a different IP.
+
+    ```python
+    ENHANCED_COOKIE_PROTECTION = True
+    ```
+
+    **Default:** `True`
+
+    <Warning>
+      Set this to `False` in dynamic-IP environments such as Kubernetes or behind load balancers, where the client IP address may change between requests.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="MAX_LOGIN_ATTEMPTS">
+    Number of failed login attempts allowed before an account is locked. Set to `0` to disable account locking.
+
+    ```python
+    MAX_LOGIN_ATTEMPTS = 3
+    ```
+
+    **Default:** `3`
+  </Accordion>
+</AccordionGroup>
+
+### Authentication
+
+<AccordionGroup>
+  <Accordion title="AUTHENTICATION_SOURCES">
+    A list of authentication backends, evaluated in order. pgAdmin tries each source in sequence and falls back to the next if authentication fails.
+
+    ```python
+    # Internal authentication only (default)
+    AUTHENTICATION_SOURCES = ['internal']
+
+    # LDAP with internal fallback
+    AUTHENTICATION_SOURCES = ['ldap', 'internal']
+
+    # OAuth2 with internal fallback
+    AUTHENTICATION_SOURCES = ['oauth2', 'internal']
+    ```
+
+    **Default:** `['internal']`
+
+    Supported values: `'internal'`, `'ldap'`, `'kerberos'`, `'oauth2'`, `'webserver'`
+  </Accordion>
+
+  <Accordion title="SESSION_EXPIRATION_TIME">
+    How many days before a session expires.
+
+    ```python
+    SESSION_EXPIRATION_TIME = 1
+    ```
+
+    **Default:** `1` day in server mode, `7` days in desktop mode
+  </Accordion>
+
+  <Accordion title="USER_INACTIVITY_TIMEOUT">
+    Number of seconds of inactivity before a user is forcibly logged out. Set to `0` to disable. Only applies in server mode.
+
+    ```python
+    USER_INACTIVITY_TIMEOUT = 0
+    ```
+
+    **Default:** `0` (disabled)
+  </Accordion>
+</AccordionGroup>
+
+### Logging
+
+<AccordionGroup>
+  <Accordion title="LOG_FILE">
+    Path to the log file.
+
+    ```python
+    LOG_FILE = '/var/log/pgadmin/pgadmin4.log'
+    ```
+
+    **Default:** `/var/log/pgadmin/pgadmin4.log` (server mode on Linux/macOS), `<DATA_DIR>/pgadmin4.log` (desktop mode or Windows)
+  </Accordion>
+
+  <Accordion title="CONSOLE_LOG_LEVEL">
+    Log level for console output. Uses Python's `logging` module constants.
+
+    ```python
+    import logging
+    CONSOLE_LOG_LEVEL = logging.WARNING
+    ```
+
+    **Default:** `logging.WARNING`
+
+    Available levels: `CRITICAL` (50), `ERROR` (40), `WARNING` (30), `INFO` (20), `DEBUG` (10)
+  </Accordion>
+
+  <Accordion title="FILE_LOG_LEVEL">
+    Log level for the log file. Uses Python's `logging` module constants.
+
+    ```python
+    import logging
+    FILE_LOG_LEVEL = logging.WARNING
+    ```
+
+    **Default:** `logging.WARNING`
+  </Accordion>
+
+  <Accordion title="LOG_ROTATION_SIZE">
+    Maximum size of the log file in megabytes before it is rotated.
+
+    ```python
+    LOG_ROTATION_SIZE = 10  # MB
+    LOG_ROTATION_AGE = 1440  # minutes
+    LOG_ROTATION_MAX_LOG_FILES = 90  # maximum backup files to retain
+    ```
+
+    **Defaults:** 10 MB, 1440 minutes (24 hours), 90 backups
+  </Accordion>
+</AccordionGroup>
+
+### Email and SMTP
+
+These settings are used in server mode for password reset and two-factor authentication emails. They configure [Flask-Mail](http://pythonhosted.org/Flask-Mail/).
+
+<AccordionGroup>
+  <Accordion title="MAIL_SERVER / MAIL_PORT">
+    The SMTP server hostname and port.
+
+    ```python
+    MAIL_SERVER = 'smtp.example.com'
+    MAIL_PORT = 587
+    ```
+
+    **Defaults:** `'localhost'`, `25`
+  </Accordion>
+
+  <Accordion title="MAIL_USE_SSL / MAIL_USE_TLS">
+    Enable SSL or TLS for the SMTP connection. Use TLS (STARTTLS) for port 587 and SSL for port 465.
+
+    ```python
+    MAIL_USE_TLS = True
+    MAIL_USE_SSL = False
+    ```
+
+    **Defaults:** both `False`
+  </Accordion>
+
+  <Accordion title="MAIL_USERNAME / MAIL_PASSWORD">
+    SMTP authentication credentials.
+
+    ```python
+    MAIL_USERNAME = 'pgadmin@example.com'
+    MAIL_PASSWORD = 'your-smtp-password'
+    ```
+
+    **Defaults:** both empty strings
+  </Accordion>
+
+  <Accordion title="SECURITY_EMAIL_SENDER">
+    The `From` address for emails sent by pgAdmin. Flask-Security overrides Flask-Mail's `MAIL_DEFAULT_SENDER`, so set this setting rather than `MAIL_DEFAULT_SENDER`.
+
+    ```python
+    SECURITY_EMAIL_SENDER = 'pgadmin@example.com'
+    ```
+
+    **Default:** `'no-reply@localhost'`
+  </Accordion>
+</AccordionGroup>
+
+### Storage
+
+<AccordionGroup>
+  <Accordion title="STORAGE_DIR">
+    The root directory for the pgAdmin file manager — used when uploading or browsing files within pgAdmin.
+
+    ```python
+    STORAGE_DIR = '/var/lib/pgadmin/storage'
+    ```
+
+    **Default:** `<DATA_DIR>/storage`
+  </Accordion>
+</AccordionGroup>
+
+### Languages
+
+<AccordionGroup>
+  <Accordion title="LANGUAGES">
+    The languages available in the pgAdmin UI. Keys are [ISO 639-1](https://en.wikipedia.org/wiki/ISO_639-1) language codes.
+
+    ```python
+    LANGUAGES = {
+        'en': 'English',
+        'zh_Hans_CN': 'Chinese (Simplified)',
+        'zh_Hant_TW': 'Chinese (Traditional)',
+        'cs': 'Czech',
+        'fr': 'French',
+        'de': 'German',
+        'id': 'Indonesian',
+        'it': 'Italian',
+        'ja': 'Japanese',
+        'ko': 'Korean',
+        'pl': 'Polish',
+        'pt_BR': 'Portuguese (Brazilian)',
+        'ru': 'Russian',
+        'es': 'Spanish',
+        'sv': 'Swedish'
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### AI and LLM settings
+
+<AccordionGroup>
+  <Accordion title="LLM_ENABLED">
+    Master switch to enable or disable all AI/LLM features. When `False`, users cannot enable AI features through preferences.
+
+    ```python
+    LLM_ENABLED = True
+    ```
+
+    **Default:** `True`
+  </Accordion>
+
+  <Accordion title="DEFAULT_LLM_PROVIDER">
+    The default LLM provider. Users can override this in their preferences.
+
+    ```python
+    DEFAULT_LLM_PROVIDER = 'openai'
+    ```
+
+    **Default:** `''` (disabled)
+
+    Valid values: `'anthropic'`, `'openai'`, `'ollama'`, `'docker'`, or `''`
+  </Accordion>
+</AccordionGroup>

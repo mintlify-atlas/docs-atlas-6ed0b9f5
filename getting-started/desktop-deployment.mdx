@@ -1,0 +1,149 @@
+---
+title: "Desktop deployment"
+description: "Run pgAdmin 4 as a standalone desktop application on Windows, macOS, or Linux using the Electron-based runtime."
+---
+
+pgAdmin 4 can be deployed as a desktop application by running it in desktop mode with the Electron-based runtime. The runtime forks a Python server process and opens a window to render the user interface — no browser or separate server setup required.
+
+<Note>
+Pre-compiled installation packages are available for Windows, macOS, and Linux. End-users should use those packages wherever possible. The information below is primarily useful for developers and package maintainers.
+</Note>
+
+## How desktop mode works
+
+The desktop runtime is built on [Electron](https://www.electronjs.org/), which bundles a browser engine and the pgAdmin Python server into a standalone executable. When launched, the runtime:
+
+1. Starts the pgAdmin Python application on a local port
+2. Opens a native window pointing to that local server
+3. Overrides the default server mode configuration so no login is required
+
+From pgAdmin 4 v2 onwards, the default configuration mode is server mode — the desktop runtime overrides this at startup. In most cases, no Python configuration changes are needed.
+
+## Runtime menu
+
+The runtime exposes a **File** menu with two options:
+
+| Option | Description |
+|---|---|
+| **View logs...** | Opens the log viewer to inspect pgAdmin 4 server logs. Click **Reload** to fetch the latest entries. |
+| **Configure runtime...** | Opens the configuration dialog to set a fixed port, port number, and connection timeout. |
+
+## Configuration dialog
+
+The **Configure runtime...** dialog controls the following settings:
+
+| Key | Type | Description |
+|---|---|---|
+| `FixedPort` | Boolean | Use a fixed network port instead of a random one. |
+| `PortNumber` | Integer | The port number to use when `FixedPort` is enabled. |
+| `ConnectionTimeout` | Integer | Seconds to wait for the application server to start. |
+| `Open Documentation in Default Browser` | Boolean | Open documentation links in the system browser instead of a new runtime window. |
+
+These settings are stored in `runtime_config.json` at the following locations:
+
+- **Linux**: `~/.local/share/pgadmin/`
+- **macOS**: `~/Library/Preferences/pgadmin`
+- **Windows**: `%APPDATA%/pgadmin`
+
+## Error handling
+
+If the runtime fails to start pgAdmin, it displays an error message with a **Configure** button. Use this to set a fixed port number (to avoid conflicts with other applications) or to adjust the connection timeout.
+
+If the error is related to the Python path or pgAdmin Python file location, create a `dev_config.json` file in the runtime directory with the following content:
+
+```json dev_config.json
+{
+    "pythonPath": "/path/to/python.exe",
+    "pgadminFile": "/path/to/pgAdmin4.py"
+}
+```
+
+<Note>
+The `dev_config.json` file is only needed by developers working outside of a standard installation. It is not required for normal use.
+</Note>
+
+## Running the runtime from source
+
+If you are developing or testing outside a packaged installation, you can run the runtime directly from the source tree.
+
+<Steps>
+  <Step title="Install prerequisites">
+    Ensure you have Node.js 20+, yarn, and Python 3.9+ installed.
+
+    Enable Corepack to add the yarn binary to your PATH:
+
+    ```bash
+    corepack enable
+    ```
+  </Step>
+  <Step title="Build the web assets">
+    From the repository root, build the JavaScript bundle:
+
+    ```bash
+    make install-node
+    make bundle
+    ```
+
+    On Windows (where `make` is not available):
+
+    ```bat
+    cd %PGADMIN4_SRC%\web
+    yarn install
+    yarn run bundle
+    ```
+  </Step>
+  <Step title="Set up the Python environment">
+    Create and activate a virtual environment, then install dependencies:
+
+    ```bash
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install --upgrade pip
+    pip install -r requirements.txt
+    ```
+  </Step>
+  <Step title="Configure the runtime for development">
+    Change into the `runtime/` directory and install Node dependencies:
+
+    ```bash
+    cd runtime
+    yarn install
+    ```
+
+    Copy the development config template and edit the paths:
+
+    ```bash
+    cp dev_config.json.in dev_config.json
+    ```
+
+    Edit `dev_config.json` to point to your Python executable and `pgAdmin4.py`:
+
+    ```json dev_config.json
+    {
+        "pythonPath": "/path/to/python.exe",
+        "pgadminFile": "/path/to/pgAdmin4.py"
+    }
+    ```
+  </Step>
+  <Step title="Start the runtime">
+    From within the `runtime/` directory, run:
+
+    ```bash
+    yarn run start
+    ```
+
+    The Electron window will open with pgAdmin 4 running.
+  </Step>
+</Steps>
+
+## Desktop mode vs. server mode
+
+| | Desktop mode | Server mode |
+|---|---|---|
+| Authentication | Not required | Required (login screen) |
+| Users | Single user | Multi-user |
+| File access | Full filesystem | Restricted to per-user virtual root |
+| Hosting | Electron runtime | Web server or WSGI |
+| Port | Random (or fixed via config) | Configured by web server |
+
+For more information on configuration settings, see the [configuration reference](/configuration/config-reference).

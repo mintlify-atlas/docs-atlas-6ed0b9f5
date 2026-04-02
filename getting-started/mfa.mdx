@@ -1,0 +1,85 @@
+---
+title: "Multi-factor authentication"
+description: "Enable and configure two-factor authentication (2FA) for pgAdmin using an authenticator app or email OTP."
+---
+
+Two-factor authentication (2FA) adds a second verification step after you log in with your username and password. pgAdmin supports 2FA in server mode only.
+
+## Supported methods
+
+pgAdmin supports two 2FA methods out of the box:
+
+- **Authenticator app (TOTP)** — Use any TOTP-compatible app (such as Google Authenticator, Authy, or 1Password) to generate a time-based one-time code.
+- **Email OTP** — pgAdmin sends a one-time verification code to your registered email address.
+
+## Administrator setup
+
+2FA is configured in `config_local.py` or `config_system.py`. Copy the relevant settings from `config.py` and adjust them as needed.
+
+```python config_local.py
+# Enable or disable 2FA entirely. Default: True
+MFA_ENABLED = True
+
+# Authentication methods to offer users. Options: "email", "authenticator"
+MFA_SUPPORTED_METHODS = ["email", "authenticator"]
+
+# Subject line for email OTP messages.
+# Default: "<APP_NAME> - Verification Code"
+MFA_EMAIL_SUBJECT = None
+
+# Force users to register a 2FA method on their next login
+# if they have not already configured one.
+MFA_FORCE_REGISTRATION = False
+```
+
+<Note>
+The `email` method requires mail server settings to be configured in `config_local.py` or `config_system.py`. See the config.py documentation for mail server parameters.
+</Note>
+
+### Requiring 2FA for all users
+
+Set `MFA_FORCE_REGISTRATION = True` to require every user to configure a 2FA method the first time they log in after the setting is applied. Users who already have a method registered are not prompted again.
+
+## Setting up 2FA as a user
+
+<Steps>
+  <Step title="Open Two-factor Authentication settings">
+    Click your username in the top-right corner to open the **User** menu. Select **Two-factor Authentication**.
+  </Step>
+  <Step title="Choose a method">
+    pgAdmin lists all supported 2FA methods. Click **Setup** next to the method you want to configure.
+  </Step>
+  <Step title="Follow the setup steps">
+    <AccordionGroup>
+      <Accordion title="Authenticator app (TOTP)">
+        1. pgAdmin displays a QR code. Scan it with your authenticator app.
+        2. Your app will begin generating 6-digit codes that refresh every 30 seconds.
+        3. Enter the current code from your app to verify the setup is working.
+        4. Click **Confirm** to save.
+      </Accordion>
+      <Accordion title="Email OTP">
+        1. pgAdmin sends a verification code to your registered email address.
+        2. Enter the code in the confirmation field.
+        3. Click **Confirm** to save.
+      </Accordion>
+    </AccordionGroup>
+  </Step>
+  <Step title="Verify registration">
+    After successful setup, a **Delete** button appears next to the configured method. This confirms that the method is registered for your account.
+  </Step>
+</Steps>
+
+## Logging in with 2FA
+
+After entering your username and password on the login page, pgAdmin prompts you for your second factor:
+
+- If you registered an authenticator app, open the app and enter the current 6-digit code.
+- If you registered email OTP, check your inbox for a message from pgAdmin and enter the code.
+
+## Removing a 2FA method
+
+To deregister a 2FA method, go to **User menu → Two-factor Authentication** and click the **Delete** button next to the method you want to remove.
+
+<Warning>
+Removing your only registered 2FA method disables two-factor authentication for your account. If `MFA_FORCE_REGISTRATION` is `True`, you will be prompted to register again on your next login.
+</Warning>

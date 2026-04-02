@@ -1,0 +1,381 @@
+---
+title: "Container deployment"
+description: "Run pgAdmin 4 using the official Docker image with support for environment-based configuration, persistent volumes, and reverse proxies."
+---
+
+pgAdmin 4 provides an official container image hosted on Docker Hub at [`dpage/pgadmin4`](https://hub.docker.com/r/dpage/pgadmin4/). The image includes Gunicorn as the application server and ships with PostgreSQL client utilities for multiple PostgreSQL versions.
+
+## Image tags
+
+Pull a specific version using a tag:
+
+```bash
+docker pull dpage/pgadmin4:<tag name>
+```
+
+| Tag | Description |
+|---|---|
+| `latest` | The most recent stable release. |
+| `9.14` | A specific version (9.14 in this case). |
+| `9` | The latest release of a specific major version (major version 9 in this case). |
+| `snapshot` | The latest nightly test build. |
+
+## Quick start
+
+Run pgAdmin on port 80 with a default administrator account:
+
+```bash
+docker pull dpage/pgadmin4
+docker run -p 80:80 \
+    -e 'PGADMIN_DEFAULT_EMAIL=user@domain.com' \
+    -e 'PGADMIN_DEFAULT_PASSWORD=SuperSecret' \
+    -d dpage/pgadmin4
+```
+
+Open `http://localhost` in your browser and log in with the credentials you specified.
+
+## Environment variables
+
+The container accepts the following environment variables at startup.
+
+### Required
+
+**`PGADMIN_DEFAULT_EMAIL`**
+
+The email address for the initial administrator account. This variable is required and must be set at launch time.
+
+**`PGADMIN_DEFAULT_PASSWORD`**
+
+The password for the initial administrator account. Either `PGADMIN_DEFAULT_PASSWORD` or `PGADMIN_DEFAULT_PASSWORD_FILE` must be set at launch time.
+
+**`PGADMIN_DEFAULT_PASSWORD_FILE`**
+
+An alternative to `PGADMIN_DEFAULT_PASSWORD`. Set this to a Docker secret path to supply the password without embedding it in an environment variable. Supported in Docker Swarm and Docker Compose environments.
+
+### Optional
+
+**`PGADMIN_DISABLE_POSTFIX`**
+
+Default: `<null>`
+
+When unset, a Postfix server is started inside the container to deliver password reset emails. Set this to any value to disable Postfix and configure an external mail server using `PGADMIN_CONFIG_*` variables instead.
+
+**`PGADMIN_ENABLE_TLS`**
+
+Default: `<null>`
+
+When unset, the container listens on port 80 (plain HTTP). Set to any value to enable TLS on port 443. When TLS is enabled, you must provide a certificate and key at `/certs/server.cert` and `/certs/server.key`.
+
+**`PGADMIN_LISTEN_ADDRESS`**
+
+Default: `[::]`
+
+The local address the server listens on. In IPv4-only environments, set this to `0.0.0.0`.
+
+**`PGADMIN_LISTEN_PORT`**
+
+Default: `80` (or `443` if TLS is enabled)
+
+Override the port the server listens on inside the container.
+
+**`PGADMIN_SERVER_JSON_FILE`**
+
+Default: `/pgadmin4/servers.json`
+
+Override the path to the server definitions file. Server definitions are loaded on first launch when the configuration database is created.
+
+**`PGADMIN_REPLACE_SERVERS_ON_STARTUP`**
+
+Default: `null`
+
+By default, server definitions from `servers.json` are only loaded on first launch. Set to `True` to replace server definitions on every container start, enabling declarative management of server connections.
+
+**`PGADMIN_PREFERENCES_JSON_FILE`**
+
+Default: `/pgadmin4/preferences.json`
+
+Override the path to the preferences customization file. Preferences are applied on first launch when the configuration database is created.
+
+**`PGADMIN_CUSTOM_CONFIG_DISTRO_FILE`**
+
+Default: `/pgadmin4/config_distro.py`
+
+Override the path to the pgAdmin distribution configuration file. Useful when deploying with a read-only root filesystem (for example, in Kubernetes). If this file is externally mapped, environment variables passed using the `PGADMIN_CONFIG_*` prefix are ignored.
+
+**`PGPASS_FILE`**
+
+Default: `<null>`
+
+Set to a pgpass file path to supply passwords for servers added to pgAdmin.
+
+**`GUNICORN_ACCESS_LOGFILE`**
+
+Default: `-` (stdout)
+
+Write Gunicorn access logs to a file instead of stdout.
+
+**`GUNICORN_LIMIT_REQUEST_LINE`**
+
+Default: `8190`
+
+Maximum size of an HTTP request line in bytes. Set to `0` for unlimited, though this creates a potential denial-of-service risk.
+
+**`GUNICORN_THREADS`**
+
+Default: `25`
+
+Number of threads Gunicorn uses to handle incoming requests. Increase this only on heavily loaded systems.
+
+**`PGADMIN_CONFIG_*`**
+
+Any configuration option from pgAdmin's `config.py` can be overridden by prefixing the variable name with `PGADMIN_CONFIG_`. Supply string values as `'quoted strings'`, booleans as `True`/`False`, and numbers as plain integers.
+
+Settings are written to `/pgadmin4/config_distro.py` on first launch. They are not re-applied on subsequent container restarts unless `config_distro.py` is empty. For persistent overrides, use `/pgadmin4/config_local.py` instead.
+
+For a full list of available settings, see the [configuration reference](/configuration/config-reference).
+
+## Data persistence
+
+By default, pgAdmin stores session data, user files, and its configuration database inside the container at `/var/lib/pgadmin`. This data is lost when the container is removed. Mount a host directory to persist it across restarts:
+
+```bash
+docker run -p 80:80 \
+    -v /host/path/pgadmin:/var/lib/pgadmin \
+    -e 'PGADMIN_DEFAULT_EMAIL=user@domain.com' \
+    -e 'PGADMIN_DEFAULT_PASSWORD=SuperSecret' \
+    -d dpage/pgadmin4
+```
+
+<Warning>
+pgAdmin runs as the `pgadmin` user (UID `5050`) in the `pgadmin` group (GID `5050`) inside the container. You must ensure any host directories mapped into the container are readable (and writable where necessary) by this user:
+
+```bash
+sudo chown -R 5050:5050 <host_directory>
+```
+
+On filesystems that do not support extended attributes, you may need to set `PGADMIN_LISTEN_PORT` to a value greater than 1024:
+
+```bash
+-e 'PGADMIN_LISTEN_PORT=5050'
+```
+
+Adjust any host-to-container port mappings accordingly.
+</Warning>
+
+## Mapped files and directories
+
+The following paths inside the container can be mapped from the host to customize configuration and persist data.
+
+| Path | Description |
+|---|---|
+| `/var/lib/pgadmin` | Working directory for session data, user files, configuration files, and the configuration database. |
+| `/pgadmin4/config_local.py` | Override configuration settings. Values here take precedence over `config.py` and any `PGADMIN_CONFIG_*` environment variables. |
+| `/pgadmin4/servers.json` | Pre-load server connection definitions at first launch. |
+| `/pgadmin4/preferences.json` | Pre-set user preferences at first launch. |
+| `/certs/server.cert` | TLS certificate file (required when `PGADMIN_ENABLE_TLS` is set). |
+| `/certs/server.key` | TLS certificate key file (required when `PGADMIN_ENABLE_TLS` is set). |
+
+## Examples
+
+<CodeGroup>
+
+```bash Simple HTTP container
+docker pull dpage/pgadmin4
+docker run -p 80:80 \
+    -e 'PGADMIN_DEFAULT_EMAIL=user@domain.com' \
+    -e 'PGADMIN_DEFAULT_PASSWORD=SuperSecret' \
+    -d dpage/pgadmin4
+```
+
+```bash With config overrides
+docker pull dpage/pgadmin4
+docker run -p 80:80 \
+    -e 'PGADMIN_DEFAULT_EMAIL=user@domain.com' \
+    -e 'PGADMIN_DEFAULT_PASSWORD=SuperSecret' \
+    -e 'PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION=True' \
+    -e 'PGADMIN_CONFIG_LOGIN_BANNER="Authorised users only!"' \
+    -e 'PGADMIN_CONFIG_CONSOLE_LOG_LEVEL=10' \
+    -d dpage/pgadmin4
+```
+
+```bash TLS with persistent storage and pre-loaded servers
+docker pull dpage/pgadmin4
+docker run -p 443:443 \
+    -v /private/var/lib/pgadmin:/var/lib/pgadmin \
+    -v /path/to/certificate.cert:/certs/server.cert \
+    -v /path/to/certificate.key:/certs/server.key \
+    -v /tmp/servers.json:/pgadmin4/servers.json \
+    -e 'PGADMIN_DEFAULT_EMAIL=user@domain.com' \
+    -e 'PGADMIN_DEFAULT_PASSWORD=SuperSecret' \
+    -e 'PGADMIN_ENABLE_TLS=True' \
+    -d dpage/pgadmin4
+```
+
+</CodeGroup>
+
+## PostgreSQL utilities
+
+The container includes `pg_dump`, `pg_dumpall`, `pg_restore`, and `psql` for multiple PostgreSQL versions. These are located at:
+
+| PostgreSQL version | Path |
+|---|---|
+| 13 | `/usr/local/pgsql-13` |
+| 14 | `/usr/local/pgsql-14` |
+| 15 | `/usr/local/pgsql-15` |
+| 16 | `/usr/local/pgsql-16` |
+| 17 | `/usr/local/pgsql-17` |
+| 18 | `/usr/local/pgsql-18` |
+
+The default binary paths used by pgAdmin in the container are:
+
+```python
+DEFAULT_BINARY_PATHS = {
+    'pg-18': '/usr/local/pgsql-18',
+    'pg-17': '/usr/local/pgsql-17',
+    'pg-16': '/usr/local/pgsql-16',
+    'pg-15': '/usr/local/pgsql-15',
+    'pg-14': '/usr/local/pgsql-14',
+    'pg-13': '/usr/local/pgsql-13'
+}
+```
+
+You can change these paths in the pgAdmin preferences UI.
+
+## Reverse proxy
+
+To run pgAdmin behind a reverse proxy, map the container port to a host port and configure your proxy to forward traffic to it.
+
+### nginx (HTTP)
+
+Start the container with port 5050 on the host mapped to port 80 in the container:
+
+```bash
+docker pull dpage/pgadmin4
+docker run -p 5050:80 \
+    -e "PGADMIN_DEFAULT_EMAIL=user@domain.com" \
+    -e "PGADMIN_DEFAULT_PASSWORD=SuperSecret" \
+    -d dpage/pgadmin4
+```
+
+<Tabs>
+  <Tab title="Root path">
+    ```nginx
+    server {
+        listen 80;
+        server_name _;
+
+        location / {
+            proxy_set_header Host $host;
+            proxy_pass http://localhost:5050/;
+            proxy_redirect off;
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Sub-directory">
+    Set the `X-Script-Name` header so pgAdmin rewrites paths correctly:
+
+    ```nginx
+    server {
+        listen 80;
+        server_name _;
+
+        location /pgadmin4/ {
+            proxy_set_header X-Script-Name /pgadmin4;
+            proxy_set_header Host $host;
+            proxy_pass http://localhost:5050/;
+            proxy_redirect off;
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### nginx (HTTPS)
+
+The following configuration serves pgAdmin over HTTPS while the container serves plain HTTP to the proxy. It also redirects HTTP to HTTPS and sets `X-Scheme` so pgAdmin generates correct URLs:
+
+```nginx
+server {
+    listen 80;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443;
+    server_name _;
+
+    ssl_certificate /etc/nginx/server.cert;
+    ssl_certificate_key /etc/nginx/server.key;
+
+    ssl on;
+    ssl_session_cache builtin:1000 shared:SSL:10m;
+    ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+    ssl_ciphers HIGH:!aNULL:!eNULL:!EXPORT:!CAMELLIA:!DES:!MD5:!PSK:!RC4;
+    ssl_prefer_server_ciphers on;
+
+    location /pgadmin4/ {
+        proxy_set_header X-Script-Name /pgadmin4;
+        proxy_set_header X-Scheme $scheme;
+        proxy_set_header Host $host;
+        proxy_pass http://localhost:5050/;
+        proxy_redirect off;
+    }
+}
+```
+
+### Traefik
+
+Traefik can automatically route traffic to containers running on the same host, using `<container_name>.<domain_name>` as the virtual host. Launch the container with a known name:
+
+<Tabs>
+  <Tab title="Traefik v1">
+    ```bash
+    docker pull dpage/pgadmin4
+    docker run --name "pgadmin4" \
+        -e "PGADMIN_DEFAULT_EMAIL=user@domain.com" \
+        -e "PGADMIN_DEFAULT_PASSWORD=SuperSecret" \
+        -e "SCRIPT_NAME=/pgadmin4" \
+        -l "traefik.frontend.rule=PathPrefix:/pgadmin4" \
+        -d dpage/pgadmin4
+    ```
+  </Tab>
+  <Tab title="Traefik v2">
+    ```bash
+    docker pull dpage/pgadmin4
+    docker run --name "pgadmin4" \
+        -e "PGADMIN_DEFAULT_EMAIL=user@domain.com" \
+        -e "PGADMIN_DEFAULT_PASSWORD=SuperSecret" \
+        -e "SCRIPT_NAME=/pgadmin4" \
+        -l "traefik.frontend.pgadmin4.rule=Host(\`host.example.com\`) && PathPrefix(\`/pgadmin4\`)" \
+        -d dpage/pgadmin4
+    ```
+  </Tab>
+</Tabs>
+
+The `SCRIPT_NAME` environment variable tells the container it is being served under a sub-directory, in the same way as the `X-Script-Name` header works with nginx.
+
+### X-Forwarded-* proxy configuration
+
+pgAdmin is configured by default to work behind a single reverse proxy. If you are running an unusual configuration (such as multiple reverse proxies), you can tune the following settings in `config_local.py`:
+
+```python
+# Number of values to trust for X-Forwarded-For
+PROXY_X_FOR_COUNT = 1
+
+# Number of values to trust for X-Forwarded-Proto.
+PROXY_X_PROTO_COUNT = 0
+
+# Number of values to trust for X-Forwarded-Host.
+PROXY_X_HOST_COUNT = 0
+
+# Number of values to trust for X-Forwarded-Port.
+PROXY_X_PORT_COUNT = 1
+
+# Number of values to trust for X-Forwarded-Prefix.
+PROXY_X_PREFIX_COUNT = 0
+```
+
+<Tip>
+If nginx is running in its own container alongside pgAdmin, there is no need to map the pgAdmin port to the host — point `proxy_pass` at the pgAdmin container's name within the shared Docker network.
+</Tip>

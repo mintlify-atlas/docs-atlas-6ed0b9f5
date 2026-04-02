@@ -1,0 +1,283 @@
+---
+title: "Backup and restore"
+description: "Back up and restore databases and database objects using pg_dump, pg_dumpall, and pg_restore through pgAdmin 4's graphical dialogs."
+---
+
+pgAdmin 4 provides graphical dialogs for `pg_dump`, `pg_dumpall`, and `pg_restore`. You can back up a single table, a schema, a complete database, or an entire server, and restore from Custom, Tar, or Directory format archives.
+
+pgAdmin runs all backup and restore operations in the background. Monitor progress and view logs on the **Processes** tab.
+
+<Note>
+  The `pg_dump` utility must have read access to all database objects you want to back up.
+</Note>
+
+## Backup dialog
+
+Use the **Backup** dialog to create a backup of a table, schema, or database using `pg_dump`.
+
+To open it, right-click the object you want to back up in the **Object Explorer** and select **Backup...**. The dialog title bar shows the name of the selected object.
+
+### Format options
+
+Select the backup format in the **Format** field on the **General** tab:
+
+<Tabs>
+  <Tab title="Custom">
+    Creates a compressed archive that you restore with `pg_restore`. This format lets you select which objects to restore from the backup. Recommended for medium to large databases.
+  </Tab>
+  <Tab title="Tar">
+    Generates a tar archive that you restore with `pg_restore`. The tar format does not support compression.
+  </Tab>
+  <Tab title="Plain">
+    Creates a plain-text SQL script with `CREATE` statements and `COPY` commands. You can execute it with `psql` or the Query Tool, and edit it in a text editor before restoring. Recommended for smaller databases. Script dumps are not recommended for blobs.
+  </Tab>
+  <Tab title="Directory">
+    Generates a directory with one file per table and blob, plus a machine-readable Table of Contents file. Suitable for use with `pg_restore`. Compressed by default.
+  </Tab>
+</Tabs>
+
+### General tab fields
+
+- **Filename** — The backup file name and path. Click the ellipsis to browse.
+- **Compression Ratio** — Compression level from 0 (no compression) to 9. Not supported for tar archives.
+- **Encoding** — Character encoding for the archive.
+- **Number of Jobs** — Number of tables to dump simultaneously in a parallel backup (where applicable).
+- **Rolename** — The role that owns the backup, used for authentication.
+
+### Data options tab
+
+**Sections** — Control which portions of the database are backed up:
+
+- **Pre-data** — All data definition items not in the data or post-data lists.
+- **Data** — Actual table data, large-object contents, and sequence values.
+- **Post-data** — Indexes, triggers, rules, and constraints other than validated check constraints.
+
+**Type of objects** — Limit what is backed up:
+
+- **Only data** — Back up data only.
+- **Only schemas** — Back up schema-level objects only.
+- **Blobs** — Set to **No** to exclude large objects.
+
+**Do not save** — Exclude specific elements from the backup:
+
+- **Owner** — Exclude ownership commands.
+- **Privileges** — Exclude access privilege commands.
+- **Tablespaces** — Exclude tablespace assignments.
+- **Unlogged table data** — Exclude contents of unlogged tables.
+- **Comments** — Exclude comment commands (PostgreSQL 11+).
+- **Publications** — Exclude publications.
+- **Subscriptions** — Exclude subscriptions.
+- **Security labels** — Exclude security labels.
+- **Toast compressions** — Exclude TOAST compression settings (PostgreSQL 14+).
+- **Table access methods** — Exclude table access method settings (PostgreSQL 15+).
+
+### Query options tab
+
+- **Use INSERT commands** — Dump data as `INSERT` statements instead of `COPY`. Restoration may be slower.
+- **Maximum rows per INSERT command** — Controls the maximum number of rows per `INSERT` (PostgreSQL 12+).
+- **On conflict do nothing to INSERT command** — Adds `ON CONFLICT DO NOTHING` to `INSERT` statements. Requires **Use INSERT commands** or **Maximum rows per INSERT command** (PostgreSQL 12+).
+- **Include CREATE DATABASE statement** — Adds a `CREATE DATABASE` command to the backup.
+- **Include DROP DATABASE statement** — Adds `DROP` commands before recreating objects.
+- **Include IF EXISTS clause** — Adds `IF EXISTS` to drop statements. Requires **Include DROP DATABASE statement**.
+
+### Table options tab
+
+- **Use Column INSERTS** — Dump data as `INSERT` statements with explicit column names. Restoration may be slower.
+- **Load via partition root** — Target the root of the partitioning hierarchy for `COPY` or `INSERT` on partitioned tables (PostgreSQL 11+).
+- **Enable row security** — Set `row_security` to on, allowing dumps of only the table contents accessible to the user. Relevant when the table has row security.
+- **Include table(s) and Children** — Dump tables and their partition or inheritance child tables matching the pattern (PostgreSQL 16+).
+- **Exclude patterns** — Use the **Table(s)**, **Table(s) data**, **Table(s) and children**, and **Table(s) data and children** fields to exclude tables by pattern.
+
+### Options tab
+
+**Disable:**
+
+- **Triggers** — Disable triggers on the target table during data load (data-only backups).
+- **$ quoting** — Use dollar quoting in function bodies; if disabled, standard SQL string syntax is used.
+
+**Miscellaneous:**
+
+- **Verbose messages** — Set to **No** to suppress `pg_dump` verbose output.
+- **Force double quotes on identifiers** — Force quoting of all identifiers.
+- **Use SET SESSION AUTHORIZATION** — Use `SET SESSION AUTHORIZATION` to determine object ownership instead of `ALTER OWNER`.
+- **Exclude schema** — Exclude schemas whose names match a pattern.
+- **Extra float digits** — Override the precision used when dumping floating-point data.
+- **Lock wait timeout** — Fail if a shared table lock cannot be acquired within the specified timeout.
+
+### Objects tab
+
+Select specific objects from the tree to limit the backup to those objects. If a schema is selected, only that schema is backed up. If tables, views, materialized views, sequences, or foreign tables are selected, only those objects are included.
+
+Click **Backup** to start the operation, or **Cancel** to exit.
+
+---
+
+## Backup globals
+
+Use the **Backup Globals** dialog to create a plain-text script that recreates all cluster-level global objects: tablespaces, roles, and object properties. You can execute this script using the pgAdmin Query Tool.
+
+To open it, right-click a server node and select **Backup Globals...**.
+
+### Fields
+
+- **Filename** — The backup file name and path.
+- **Role name** — The role used for authentication during the backup.
+- **Verbose messages** — Set to **No** to exclude status messages (default is **Yes**).
+- **Force double quote on identifiers** — Name identifiers without changing case (default is **No**).
+
+Click **Backup** to generate the script.
+
+---
+
+## Backup server
+
+Use the **Backup Server** dialog to create a plain-text script that recreates an entire server using `pg_dumpall`.
+
+To open it, right-click a server node and select **Backup Server...**.
+
+### General tab fields
+
+- **Filename** — The backup file name and path.
+- **Encoding** — Character encoding (PostgreSQL 11+).
+- **Role name** — The role used for authentication.
+
+### Data options tab
+
+**Type of objects** — Limit the backup scope:
+
+- **Only data** — Back up data only.
+- **Only schemas** — Back up schema-level objects only.
+- **Only tablespaces** — Back up tablespaces only.
+- **Only roles** — Back up roles only.
+
+**Do not save:**
+
+- **Owner** — Exclude ownership commands.
+- **Role passwords** — Exclude role passwords.
+- **Privileges** — Exclude access privilege commands.
+- **Tablespaces** — Exclude tablespace assignments.
+- **Unlogged table data** — Exclude contents of unlogged tables.
+- **Comments** — Exclude comment commands (PostgreSQL 11+).
+- **Publications** — Exclude publications.
+- **Subscriptions** — Exclude subscriptions.
+- **Security labels** — Exclude security labels.
+- **Toast compressions** — Exclude TOAST compression settings (PostgreSQL 14+).
+- **Table access methods** — Exclude table access method settings (PostgreSQL 15+).
+
+### Query options tab
+
+- **Use INSERT commands** — Dump data as `INSERT` statements instead of `COPY`.
+- **Maximum rows per INSERT command** — Controls the maximum rows per `INSERT` (PostgreSQL 12+).
+- **On conflict do nothing to INSERT command** — Adds `ON CONFLICT DO NOTHING` (PostgreSQL 12+).
+- **Include DROP DATABASE statement** — Add `DROP` commands before recreating objects.
+- **Include IF EXISTS clause** — Adds `IF EXISTS` to drop statements. Requires **Include DROP DATABASE statement**.
+
+### Table options tab
+
+- **Use Column INSERTS** — Dump data as `INSERT` with explicit column names.
+- **Load via partition root** — Target the root of the partitioning hierarchy for partitioned tables (PostgreSQL 11+).
+
+### Options tab
+
+**Disable:**
+
+- **Triggers** — Disable triggers during data load (data-only backups).
+- **$ quoting** — Use dollar quoting in function bodies.
+
+**Miscellaneous:**
+
+- **Verbose messages** — Set to **No** to suppress `pg_dumpall` verbose output.
+- **Force double quotes on identifiers** — Force quoting of all identifiers.
+- **Use SET SESSION AUTHORIZATION** — Use `SET SESSION AUTHORIZATION` instead of `ALTER OWNER`.
+- **Exclude database** — Exclude databases whose names match a pattern.
+- **Extra float digits** — Override floating-point dump precision.
+- **Lock wait timeout** — Fail if a shared table lock cannot be acquired within the timeout.
+
+Click **Backup** to start the operation.
+
+---
+
+## Restore dialog
+
+Use the **Restore** dialog to restore a Custom, Tar, or Directory format backup created with the **Backup** dialog. The dialog invokes `pg_restore`.
+
+<Note>
+  To restore a plain-text SQL backup, use the pgAdmin Query Tool to execute the script. Plain-text restoration uses `psql` with the `\restrict` option to prevent dangerous commands from executing.
+</Note>
+
+To open the dialog, right-click a database in the **Object Explorer** and select **Restore...**.
+
+### General tab fields
+
+- **Format** — Select **Custom or tar**, **Plain**, or **Directory** to match your backup file.
+- **Filename** — The full path to the backup file. Click the ellipsis to browse.
+- **Number of Jobs** — Number of concurrent `pg_restore` jobs. Each job uses a separate server connection.
+- **Rolename** — The role used to authenticate with the server during restore.
+
+### Data options tab
+
+**Sections** — Select which content to restore:
+
+- **Pre-data** — Restore all data definition items not in the data or post-data lists.
+- **Data** — Restore actual table data, large-object contents, and sequence values.
+- **Post-data** — Restore indexes, triggers, rules, and constraints other than validated check constraints.
+
+**Type of objects:**
+
+- **Only data** — Restore data only.
+- **Only schema** — Restore schema-level objects only.
+
+**Do not save:**
+
+- **Owner** — Exclude ownership commands.
+- **Privileges** — Exclude access privilege commands.
+- **Tablespaces** — Exclude tablespace assignments.
+- **Comments** — Exclude comment commands (PostgreSQL 11+).
+- **Publications** — Exclude publications.
+- **Subscriptions** — Exclude subscriptions.
+- **Security labels** — Exclude security labels.
+- **Table access methods** — Exclude table access method settings (PostgreSQL 15+).
+
+### Query options tab
+
+- **Include CREATE DATABASE statement** — Create a new database before restoring.
+- **Clean before restore** — Drop each existing object before recreating it.
+- **Include IF EXISTS clause** — Add `IF EXISTS` to drop statements. Requires **Clean before restore**.
+- **Single transaction** — Wrap the entire restore in a `BEGIN/COMMIT` block. Either all commands succeed or no changes are applied. Implies `--exit-on-error`.
+
+### Table options tab
+
+- **Enable row security** — Set `row_security` to on, restoring only content accessible to the user.
+- **No data for failed tables** — Ignore data that fails a trigger.
+
+### Options tab
+
+**Disable:**
+
+- **Triggers** — Disable triggers on the target table during data load (data-only restores).
+
+**Miscellaneous/Behavior:**
+
+- **Verbose messages** — Set to **No** to suppress `pg_restore` verbose output.
+- **Use SET SESSION AUTHORIZATION** — Use `SET SESSION AUTHORIZATION` instead of `ALTER OWNER`.
+- **Exit on error** — Stop restoring if a SQL command fails. The default is to continue and display an error count at the end.
+- **Exclude schema** — Skip schemas whose names match a pattern.
+
+Click **Restore** to start the process. pgAdmin runs the restore in the background and displays a confirmation when it completes.
+
+---
+
+## Import and export versus pg_dump
+
+<Warning>
+  Import/Export Data (using PostgreSQL's `COPY` command) and pg_dump backups serve different purposes. Do not use them interchangeably.
+</Warning>
+
+| | Import/Export Data | pg_dump backup |
+|---|---|---|
+| **What it transfers** | Raw row data only | Schema definitions and data |
+| **File formats** | CSV, text, binary | Custom, Tar, Plain SQL, Directory |
+| **Restores schema** | No | Yes |
+| **Recommended for** | Moving data between tables or systems | Full database backup and recovery |
+
+Use Import/Export Data to load or extract row data in CSV or text format. Use the Backup and Restore dialogs for full database backups that include schema, constraints, indexes, and permissions. See [Managing tables](/using/managing-tables) for details on the Import/Export Data dialog.

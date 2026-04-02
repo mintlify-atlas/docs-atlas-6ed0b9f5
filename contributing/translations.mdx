@@ -1,0 +1,176 @@
+---
+title: 'Translations'
+description: 'How to contribute a new language translation or update an existing one for pgAdmin 4.'
+---
+
+pgAdmin supports multiple languages using the [Flask-Babel](https://pythonhosted.org/Flask-Babel/) Python module. Language codes follow [ISO 639-1](https://en.wikipedia.org/wiki/ISO_639-1) (two-letter codes), referred to as `$LANG` throughout this guide.
+
+## Supported languages
+
+The following languages are currently registered in `web/config.py`:
+
+| Code | Language |
+|---|---|
+| `en` | English |
+| `zh_Hans_CN` | Chinese (Simplified) |
+| `zh_Hant_TW` | Chinese (Traditional) |
+| `cs` | Czech |
+| `fr` | French |
+| `de` | German |
+| `id` | Indonesian |
+| `it` | Italian |
+| `ja` | Japanese |
+| `ko` | Korean |
+| `pl` | Polish |
+| `pt_BR` | Portuguese (Brazilian) |
+| `ru` | Russian |
+| `es` | Spanish |
+| `sv` | Swedish |
+
+## How strings are marked for translation
+
+Translatable strings are identified in Python, Jinja2 templates, and JavaScript using the following patterns.
+
+**Python** — use `gettext()`:
+
+```python
+errormsg = gettext('No server group name was specified')
+```
+
+**Jinja2 templates** — use `_()`:
+
+```html
+<input type="submit" value="{{ _('Change Password') }}">
+```
+
+With variable substitution:
+
+```html
+<title>{{ _('%(appname)s Password Change', appname=config.APP_NAME) }}</title>
+```
+
+**JavaScript** — use `gettext()` from the `sources/gettext` module:
+
+```javascript
+define(['sources/gettext', ...], function(gettext, ...) {
+    var alert = alertify.prompt(
+        gettext('Password Change'),
+        gettext('New password for %(userName)s', {userName: 'jsmith'}),
+        ...
+    )
+})
+```
+
+## Translation file locations
+
+| File | Purpose |
+|---|---|
+| `web/pgadmin/messages.pot` | Template catalogue — the source of truth for all translatable strings |
+| `web/pgadmin/translations/$LANG/LC_MESSAGES/messages.po` | Per-language translation catalogue |
+| `web/pgadmin/translations/$LANG/LC_MESSAGES/messages.mo` | Compiled binary used at runtime |
+
+## Updating and compiling translations
+
+Run all commands from the `web` directory, inside the pgAdmin Python virtual environment.
+
+<Steps>
+  <Step title="Extract updated strings into the template catalogue">
+    Whenever new strings are added to the application, regenerate the `.pot` template file:
+
+    ```bash
+    (pgadmin4) user$ pybabel extract -F babel.cfg -o pgadmin/messages.pot pgadmin
+    ```
+  </Step>
+
+  <Step title="Merge the template into existing translation catalogues">
+    Propagate new strings from the template into each existing `.po` file:
+
+    ```bash
+    (pgadmin4) user$ pybabel update -i pgadmin/messages.pot -d pgadmin/translations
+    ```
+  </Step>
+
+  <Step title="Translate the new strings">
+    Open the `.po` file for your language in a translation editor (such as [Poedit](https://poedit.net/)) or a text editor, and fill in the `msgstr` values for any untranslated strings.
+
+    ```
+    web/pgadmin/translations/$LANG/LC_MESSAGES/messages.po
+    ```
+  </Step>
+
+  <Step title="Compile the catalogues">
+    Compile the `.po` files into binary `.mo` files for use at runtime:
+
+    ```bash
+    (pgadmin4) user$ pybabel compile -d pgadmin/translations
+    ```
+  </Step>
+</Steps>
+
+## Adding a new language
+
+<Steps>
+  <Step title="Register the language in config.py">
+    Add the language code and display name to the `LANGUAGES` dictionary in `web/config.py`:
+
+    ```python
+    LANGUAGES = {
+        'en': 'English',
+        'zh_Hans_CN': 'Chinese (Simplified)',
+        'de': 'German',
+        'pl': 'Polish',
+        'fr': 'French',   # new language
+    }
+    ```
+
+    <Warning>
+      Do not edit `config.py` directly in a production installation — add the `LANGUAGES` override to `config_local.py` instead. For contributions to the project itself, the change goes into `config.py` in the source tree.
+    </Warning>
+  </Step>
+
+  <Step title="Create the new message catalogue">
+    Initialize a new `.po` file for the language from the template catalogue:
+
+    ```bash
+    (pgadmin4) user$ pybabel init -i pgadmin/messages.pot -d pgadmin/translations -l $LANG
+    ```
+
+    Replace `$LANG` with the ISO 639-1 code for your language, for example `fr` for French.
+  </Step>
+
+  <Step title="Translate the strings">
+    Edit the newly created `.po` file at:
+
+    ```
+    web/pgadmin/translations/$LANG/LC_MESSAGES/messages.po
+    ```
+
+    Fill in the `msgstr` value for each `msgid`. Leave `msgstr` empty for any strings that should fall back to English.
+  </Step>
+
+  <Step title="Compile and test locally">
+    Compile the catalogue:
+
+    ```bash
+    (pgadmin4) user$ pybabel compile -d pgadmin/translations
+    ```
+
+    Start pgAdmin and switch the language to your new locale via **Preferences > Miscellaneous > User Interface > Language** to verify the translations appear correctly.
+  </Step>
+
+  <Step title="Submit a pull request">
+    Follow the standard [contribution process](/contributing/overview) to submit your translation. Include the updated `config.py` (or `config_local.py` note), the new `.po` file, and the compiled `.mo` file.
+  </Step>
+</Steps>
+
+## Testing translations locally
+
+After compiling your translation catalogues, you can test them without a full deployment:
+
+1. Start pgAdmin in your local development environment.
+2. Open **Preferences** (from the **File** menu, or the **Settings** button in Workspace layout).
+3. Navigate to **Miscellaneous > User Interface**.
+4. Select your language from the **Language** drop-down.
+5. Click **Save** and reload the page.
+
+All translatable strings should now appear in your language. Review the UI for any strings that are missing, truncated, or poorly formatted due to different word lengths or right-to-left text direction.

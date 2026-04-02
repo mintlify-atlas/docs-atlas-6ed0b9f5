@@ -1,0 +1,139 @@
+{
+  "projectType": "saas",
+  "projectName": "pgAdmin 4",
+  "projectDescription": "pgAdmin 4 is the leading open-source administration and development platform for PostgreSQL, offering a powerful web-based graphical interface for managing databases, executing queries, and performing DevOps tasks.",
+  "theme": "maple",
+  "primaryColor": "#040404",
+  "lightColor": "#356c94",
+  "darkColor": "#94b4c5",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Getting Started",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["introduction", "getting-started/deployment"]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "getting-started/desktop-deployment",
+              "getting-started/server-deployment",
+              "getting-started/container-deployment"
+            ]
+          },
+          {
+            "group": "Authentication & Users",
+            "pages": [
+              "getting-started/login",
+              "getting-started/user-management",
+              "getting-started/mfa",
+              "getting-started/ldap",
+              "getting-started/oauth2",
+              "getting-started/kerberos"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Using pgAdmin",
+        "groups": [
+          {
+            "group": "Interface",
+            "pages": [
+              "using/user-interface",
+              "using/connecting-to-servers",
+              "using/browser-tree"
+            ]
+          },
+          {
+            "group": "Database Management",
+            "pages": [
+              "using/managing-databases",
+              "using/managing-tables",
+              "using/backup-restore"
+            ]
+          },
+          {
+            "group": "Developer Tools",
+            "pages": [
+              "using/query-tool",
+              "using/debugger",
+              "using/erd-tool",
+              "using/schema-diff",
+              "using/psql-tool",
+              "using/ai-tools"
+            ]
+          },
+          {
+            "group": "Automation & Jobs",
+            "pages": [
+              "using/pgagent",
+              "using/cloud-deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Configuration",
+        "groups": [
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/config-reference",
+              "configuration/external-database",
+              "configuration/preferences"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing/overview",
+              "contributing/coding-standards",
+              "contributing/translations"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Visual query builder and SQL editor with syntax highlighting and autocompletion",
+    "Database object browser with full CRUD support for all PostgreSQL objects",
+    "Graphical backup and restore using pg_dump, pg_dumpall, and pg_restore",
+    "Entity-Relationship Diagram (ERD) tool for visual schema design",
+    "Schema diff tool for comparing database schemas",
+    "Built-in PL/pgSQL debugger for stored procedures and functions",
+    "PSQL terminal integration",
+    "Cloud deployment wizard for AWS RDS, Azure, Google Cloud SQL, and EDB BigAnimal",
+    "pgAgent job scheduling for automated task execution",
+    "Multi-factor authentication and support for LDAP, Kerberos, OAuth2, and WebServer auth",
+    "AI-assisted query tools",
+    "Desktop (Electron) and server (WSGI/web) deployment modes",
+    "Multi-language UI with 15+ language support",
+    "Import/export servers and data in multiple formats"
+  ],
+  "publicApiSurface": [
+    "GET/POST /browser/ — Database object browser API",
+    "GET/POST /sqleditor/ — SQL query editor endpoints",
+    "GET/POST /backup/ — Backup and restore operations",
+    "GET/POST /restore/ — Restore operations",
+    "GET/POST /debugger/ — PL/pgSQL debugger API",
+    "GET/POST /schema_diff/ — Schema diff tool API",
+    "GET/POST /erd/ — ERD tool API",
+    "GET/POST /user_management/ — User management API",
+    "GET/POST /authenticate/ — Authentication endpoints",
+    "GET/POST /cloud/ — Cloud deployment API",
+    "GET/POST /pgagent/ — pgAgent job scheduling API",
+    "setup.py add-user — CLI user management",
+    "setup.py add-external-user — CLI external auth user management",
+    "setup.py update-user — CLI user update",
+    "setup.py delete-user — CLI user deletion",
+    "setup.py get-users — CLI user listing",
+    "setup.py load-users — CLI bulk user import",
+    "config.py SERVER_MODE — Toggle server vs desktop mode",
+    "config.py DATA_DIR — Configure data directory",
+    "config.py AUTHENTICATION_SOURCES — Configure auth methods"
+  ]
+}

@@ -1,0 +1,107 @@
+---
+title: "PSQL Tool"
+description: "Connect to PostgreSQL directly from pgAdmin's browser interface using the psql command-line client through a built-in terminal."
+---
+
+The PSQL Tool gives you direct access to the `psql` command-line interface inside your browser. This lets you run meta-commands, execute scripts, and interact with PostgreSQL in the same way you would from a local terminal — without leaving pgAdmin.
+
+You can open multiple PSQL Tool instances in individual tabs simultaneously.
+
+## Prerequisites
+
+`psql` must be installed and available on the machine running pgAdmin. In desktop mode this is typically satisfied automatically. In server mode, verify that `psql` is on the system PATH.
+
+<Note>
+  On Windows, the PSQL Tool is available on Windows 10 version 1809 and later, and on Windows Server 2019 and later.
+</Note>
+
+<Warning>
+  The PSQL Tool is always available in Desktop mode. In Server mode it is **disabled by default** because `psql` allows running arbitrary shell commands, which may be a security risk in shared deployments. A system administrator can enable it by setting `ENABLE_PSQL = True` in `config_local.py`. See the [configuration reference](/configuration/config-reference) for details.
+</Warning>
+
+## Opening the PSQL Tool
+
+<Tabs>
+  <Tab title="Classic UI">
+    <Steps>
+      <Step title="Select a database">
+        In the Object Explorer, connect to a server and select a database node.
+      </Step>
+      <Step title="Open the tool">
+        Go to **Tools → PSQL Tool**, right-click the database node and choose **PSQL Tool**, or click the PSQL Tool button at the top of the Object Explorer.
+      </Step>
+    </Steps>
+    The PSQL session connects to the currently selected database automatically.
+  </Tab>
+  <Tab title="Workspace layout">
+    <Steps>
+      <Step title="Open the PSQL workspace">
+        Click the PSQL Tool workspace button. The Welcome page opens.
+      </Step>
+      <Step title="Connect to a server">
+        Select an existing registered server from the **Existing Server** dropdown, or fill in connection details for an ad-hoc server:
+        - **Host name/address** — IP address or fully qualified domain name.
+        - **Port** — listener port (default: 5432).
+        - **Database** — database name to connect to.
+        - **User** — username for authentication.
+        - **Password** — password for authentication.
+        - **Role** — optional role to assume after connecting.
+        - **Service** — optional `pg_service.conf` service name.
+      </Step>
+      <Step title="Launch the tool">
+        Click **Connect & Open PSQL Tool**. If no password was entered, you are prompted for one.
+      </Step>
+    </Steps>
+
+    <Note>
+      The Workspace layout allows connecting to ad-hoc servers not registered in the Object Explorer. All PSQL tabs opened from the workspace open within the PSQL workspace.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Using psql meta-commands
+
+Once connected, you can use any standard `psql` meta-command. Common examples:
+
+| Command | Description |
+|---|---|
+| `\l` | List all databases. |
+| `\c dbname` | Connect to a different database. |
+| `\dt` | List tables in the current schema. |
+| `\dt schema.*` | List tables in a specific schema. |
+| `\d tablename` | Describe a table's columns, indexes, and constraints. |
+| `\df` | List functions. |
+| `\dv` | List views. |
+| `\du` | List roles and users. |
+| `\dn` | List schemas. |
+| `\timing` | Toggle display of query execution time. |
+| `\i filename` | Execute SQL from a file. |
+| `\e` | Open the current query buffer in an external editor. |
+| `\q` | Quit the psql session. |
+
+## Running SQL
+
+Type SQL directly at the prompt and press Enter. Multi-line statements are terminated with a semicolon:
+
+```sql
+SELECT
+    schemaname,
+    tablename,
+    tableowner
+FROM pg_tables
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+ORDER BY schemaname, tablename;
+```
+
+## Terminal behavior
+
+The PSQL Tool renders a full terminal emulator in the browser. Standard terminal interactions apply:
+
+- **Copy**: select text with the mouse; it is copied to the clipboard automatically (or use `Ctrl+Shift+C` depending on your browser).
+- **Paste**: use `Ctrl+Shift+V` (or right-click and select Paste).
+- **Scroll**: use the mouse wheel or scrollbar to scroll through output history.
+- **Resize**: the terminal resizes when the pgAdmin panel is resized.
+
+## Closing the PSQL Tool
+
+Click the **X** in the upper-right corner of the tab bar to close a PSQL session.

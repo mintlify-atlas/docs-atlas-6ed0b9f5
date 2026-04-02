@@ -1,0 +1,121 @@
+---
+title: "Introduction"
+description: "pgAdmin 4 is the leading open-source administration and development platform for PostgreSQL, supporting desktop, server, and container deployments."
+---
+
+pgAdmin 4 is a rewrite of the popular pgAdmin 3 management tool for PostgreSQL. It is designed to meet the needs of both novice and experienced Postgres users, providing a powerful graphical interface that simplifies the creation, maintenance, and use of database objects.
+
+The current release is **version 9.14**, developed and maintained by the pgAdmin Development Team under the PostgreSQL Licence.
+
+## Architecture
+
+pgAdmin 4 is written as a web application with a Python (Flask) backend and a ReactJS, HTML5, and CSS frontend. Although developed using web technologies, it can be deployed either on a web server using a browser, or as a standalone desktop application.
+
+The `runtime/` directory contains an [Electron](https://www.electronjs.org/)-based runtime application that forks a Python server process and displays the UI in a native window — no separate browser required in desktop mode.
+
+```
+pgAdmin 4
+├── Python / Flask      — application server, REST API, database connections
+├── ReactJS / HTML5     — browser-rendered user interface
+└── Electron runtime    — wraps the server and UI as a native desktop app
+```
+
+## Key capabilities
+
+<CardGroup cols={2}>
+  <Card title="SQL editor" icon="terminal" href="/using/query-tool">
+    Write and execute SQL queries with syntax highlighting, autocompletion, and a graphical query explain view.
+  </Card>
+  <Card title="Object browser" icon="tree" href="/using/browser-tree">
+    Navigate managed servers and all database objects through an interactive tree control with context menus.
+  </Card>
+  <Card title="Backup & restore" icon="floppy-disk" href="/using/backup-restore">
+    GUI-driven backups using pg_dump, pg_dumpall, and pg_restore with full option control.
+  </Card>
+  <Card title="ERD tool" icon="diagram-project" href="/using/erd-tool">
+    Visualize your database schema as an entity-relationship diagram and generate SQL DDL from it.
+  </Card>
+  <Card title="Schema diff" icon="code-compare" href="/using/schema-diff">
+    Compare two database schemas and generate a migration script to synchronize them.
+  </Card>
+  <Card title="Debugger" icon="bug" href="/using/debugger">
+    Step through PL/pgSQL functions and procedures interactively with breakpoints and variable inspection.
+  </Card>
+  <Card title="Cloud deployment" icon="cloud" href="/using/cloud-deployment">
+    Provision new PostgreSQL instances on AWS RDS, Azure, Google Cloud, or EDB BigAnimal from within pgAdmin.
+  </Card>
+  <Card title="pgAgent jobs" icon="calendar" href="/using/pgagent">
+    Schedule and automate SQL and shell script jobs with the pgAgent job scheduler.
+  </Card>
+</CardGroup>
+
+## Supported PostgreSQL versions
+
+The container image ships utilities for PostgreSQL 13 through 18. The application works with any PostgreSQL server version that is currently supported upstream. Specific binary paths for client utilities such as `pg_dump`, `pg_restore`, and `psql` are configurable per server connection in the pgAdmin preferences.
+
+## Deployment modes
+
+pgAdmin 4 supports three deployment modes. Choose the one that fits your environment:
+
+<CardGroup cols={3}>
+  <Card title="Desktop" icon="desktop" href="/getting-started/desktop-deployment">
+    Runs as a native application on Windows, macOS, or Linux. The Electron runtime launches a local Python server and opens a window — no browser or web server configuration needed.
+  </Card>
+  <Card title="Server" icon="server" href="/getting-started/server-deployment">
+    Deployed behind a web server (Apache HTTPD, Nginx) or run directly with Gunicorn or uWSGI. Supports multiple users, each with their own server definitions and file storage.
+  </Card>
+  <Card title="Container" icon="docker" href="/getting-started/container-deployment">
+    The official Docker image (`dpage/pgadmin4`) runs in server mode with security pre-configured. Suitable for cloud environments, Kubernetes, and Docker Compose workflows.
+  </Card>
+</CardGroup>
+
+<Note>
+  Pre-compiled and configured installation packages are available for a number of platforms. End-users should use an installer whenever possible. The deployment documentation is intended for maintainers and users who need a custom setup.
+</Note>
+
+## User interface overview
+
+The pgAdmin 4 client features a customizable display with drag-and-drop panels. Key UI areas include:
+
+- **Tree control** — an overview of managed servers and all objects on each server. Right-click any node to access context-sensitive management tasks.
+- **Tabbed browser** — quick access to statistics for each object, as well as pgAdmin tools such as the Query tool and debugger. Tabs can be opened, closed, and rearranged.
+- **Preferences dialog** — customize the content and behavior of the pgAdmin display via **File > Preferences**.
+
+## Languages
+
+pgAdmin 4 ships with translations for the following languages:
+
+| Code | Language |
+|------|----------|
+| `en` | English |
+| `zh_Hans_CN` | Chinese (Simplified) |
+| `zh_Hant_TW` | Chinese (Traditional) |
+| `cs` | Czech |
+| `fr` | French |
+| `de` | German |
+| `id` | Indonesian |
+| `it` | Italian |
+| `ja` | Japanese |
+| `ko` | Korean |
+| `pl` | Polish |
+| `pt_BR` | Portuguese (Brazilian) |
+| `ru` | Russian |
+| `es` | Spanish |
+| `sv` | Swedish |
+
+## What's next
+
+<CardGroup cols={2}>
+  <Card title="Deployment options" icon="rocket" href="/getting-started/deployment">
+    Compare desktop, server, and container deployment and choose the right mode for your environment.
+  </Card>
+  <Card title="Connecting to a server" icon="plug" href="/using/connecting-to-servers">
+    Define a connection to a PostgreSQL server to start managing databases.
+  </Card>
+  <Card title="Query tool" icon="terminal" href="/using/query-tool">
+    Learn how to write and run SQL queries with the built-in SQL editor.
+  </Card>
+  <Card title="Configuration reference" icon="gear" href="/configuration/config-reference">
+    Understand the config.py settings that control pgAdmin's behavior.
+  </Card>
+</CardGroup>

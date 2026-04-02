@@ -1,0 +1,213 @@
+---
+title: "ERD Tool"
+description: "Design and visualize PostgreSQL database schemas as entity-relationship diagrams, generate DDL SQL, and export diagrams as images."
+---
+
+The Entity-Relationship Diagram (ERD) Tool provides a graphical view of database tables, columns, and their relationships. Use it to design new schemas visually or to reverse-engineer an existing database into a diagram.
+
+The ERD Tool lets you:
+
+- Design and visualize tables and their relationships.
+- Add notes to table nodes.
+- Auto-align tables and links for a cleaner layout.
+- Save diagrams and reopen them later.
+- Generate ready-to-run DDL SQL from the diagram.
+- Generate a diagram from an existing database, schema, or table.
+- Drag and drop tables from the Object Explorer into the diagram.
+
+You can open multiple ERD Tool tabs simultaneously.
+
+## Opening the ERD Tool
+
+<Tabs>
+  <Tab title="From a database">
+    Right-click a **database** node in the Object Explorer and select **ERD For Database**. pgAdmin fetches all tables from all schemas and plots them with their foreign key links.
+  </Tab>
+  <Tab title="From a schema">
+    Right-click a **schema** node and select **ERD For Schema**. pgAdmin fetches all tables within that schema. Foreign key links to tables in other schemas are omitted.
+  </Tab>
+  <Tab title="From a table">
+    Right-click a **table** node and select **ERD For Table**. pgAdmin fetches the selected table and all tables linked to it directly or indirectly. Configure the depth of traversal in **Preferences → ERD Tool**.
+  </Tab>
+  <Tab title="Empty canvas">
+    Go to **Tools → ERD Tool** from the menu bar to open a blank canvas where you can build a schema design from scratch.
+  </Tab>
+</Tabs>
+
+## Toolbar reference
+
+### File options
+
+| Action | Shortcut | Description |
+|---|---|---|
+| **Open File** | `Ctrl+O` | Load a previously saved ERD diagram file. |
+| **Save** | `Ctrl+S` | Save the current diagram to its file. |
+| **Save As** | `Ctrl+Shift+S` | Save the diagram to a new file location. |
+
+### Export options
+
+| Action | Shortcut | Description |
+|---|---|---|
+| **Generate SQL** | `Alt+Ctrl+S` | Generate DDL SQL for all tables in the diagram and open it in the Query Tool. Use the dropdown to include `DROP TABLE` statements before each `CREATE TABLE`. |
+| **Download image** | `Alt+Ctrl+I` | Save the diagram canvas as an image file. |
+
+### Editing options
+
+| Action | Shortcut | Description |
+|---|---|---|
+| **Search table** | `Alt+Ctrl+F` | Search for a table by name. Selecting a result highlights and centers the table on the canvas. |
+| **Add table** | `Alt+Ctrl+A` | Open the table dialog to add a new table to the diagram. |
+| **Edit table** | `Alt+Ctrl+E` | Open the table dialog for the currently selected table. Also accessible by double-clicking a table node. |
+| **Clone table** | `Alt+Ctrl+C` | Duplicate the selected table structure with an auto-generated name. |
+| **Drop table/link** | `Alt+Ctrl+D` | Remove the selected table or relationship link from the diagram. |
+
+### Table relationship options
+
+| Action | Shortcut | Description |
+|---|---|---|
+| **1-1** | `Alt+Ctrl+B` | Open the one-to-one relationship dialog. The selected table becomes the referencing table. |
+| **1-M** | `Alt+Ctrl+O` | Open the one-to-many relationship dialog. The selected table becomes the referencing table with the "many" endpoint. |
+| **M-M** | `Alt+Ctrl+M` | Open the many-to-many relationship dialog. A new junction table is created automatically. |
+
+### Node color options
+
+| Option | Description |
+|---|---|
+| **Fill Color** | Sets the background color of a table node. Useful for grouping related tables visually. New tables inherit the currently set fill color. |
+| **Text Color** | Sets the text color of a table node to ensure readability against the fill color. |
+
+### Utility options
+
+| Action | Shortcut | Description |
+|---|---|---|
+| **Add/Edit note** | `Alt+Ctrl+N` | Attach a text note to a table node. |
+| **Auto align** | `Alt+Ctrl+L` | Automatically arrange all tables and links for a cleaner layout. |
+| **Show details** | `Alt+Shift+D` | Toggle the visibility of column details on table nodes. |
+| **Cardinality Notation** | — | Switch between Crow's Foot Notation and Chen Notation for relationship links. |
+
+### Zoom options
+
+| Action | Shortcut | Description |
+|---|---|---|
+| **Zoom to fit** | `Alt+Shift+F` | Fit all tables in the current view. |
+| **Zoom in** | `Alt+Shift++` | Zoom in on the canvas. |
+| **Zoom out** | `Alt+Shift+-` | Zoom out on the canvas. |
+
+## Working with table nodes
+
+Each table is represented as a node on the canvas:
+
+- The top bar shows the schema name (e.g., `public`).
+- Below it, the table name is displayed.
+- Each subsequent row shows a column name and its data type.
+- Primary key columns display a key icon; other columns display a column icon.
+- Click the **details toggle button** in the top bar to show or hide column information.
+- If a note has been added to the table, a note button appears in the top bar.
+
+**Interacting with nodes:**
+- Click and drag a node to reposition it on the canvas.
+- Double-click a node to open the table dialog.
+
+## Editing tables
+
+Click **Add table** or double-click an existing node to open the table dialog. The dialog is the same as the standard pgAdmin table dialog and lets you configure:
+
+- Table name and schema.
+- Columns, data types, lengths, and default values.
+- Primary key, unique, check, and foreign key constraints.
+- Indexes, triggers, and other table properties.
+
+## Defining relationships
+
+### One-to-one
+
+<Steps>
+  <Step title="Select the referencing table">
+    Click the table that will hold the reference (the "one" side with the constraint).
+  </Step>
+  <Step title="Open the 1-1 dialog">
+    Click **1-1** in the toolbar or press `Alt+Ctrl+B`.
+  </Step>
+  <Step title="Configure the link">
+    - **Local Table** — the referencing table (pre-selected).
+    - **Local Column** — the column that references the other table. Must have a primary key or unique constraint. If it does not, a **Select Constraint** field appears to let you create one.
+    - **Referenced Table** — the table being referred to.
+    - **Referenced Column** — the column being referred to.
+  </Step>
+</Steps>
+
+### One-to-many
+
+<Steps>
+  <Step title="Select the referencing table">
+    Click the table that will have the "many" endpoint (the foreign key side).
+  </Step>
+  <Step title="Open the 1-M dialog">
+    Click **1-M** in the toolbar or press `Alt+Ctrl+O`.
+  </Step>
+  <Step title="Configure the link">
+    - **Local Table** — the referencing table (has the "many" endpoint).
+    - **Local Column** — the foreign key column.
+    - **Referenced Table** — the table being referred to (has the "one" endpoint).
+    - **Referenced Column** — the referenced primary key column.
+  </Step>
+</Steps>
+
+### Many-to-many
+
+<Steps>
+  <Step title="Open the M-M dialog">
+    Click **M-M** in the toolbar or press `Alt+Ctrl+M`.
+  </Step>
+  <Step title="Configure both sides">
+    - **Left Table** and **Left Column** — the first table and its primary key column.
+    - **Right Table** and **Right Column** — the second table and its primary key column.
+  </Step>
+  <Step title="Review the result">
+    A new junction table is created automatically with columns derived from both tables. Each source table receives a "one" endpoint on the link to the junction table.
+  </Step>
+</Steps>
+
+### Reading table links
+
+The link lines on the canvas follow standard notation:
+
+- A **single line** endpoint indicates the column being referred to (the "one" side).
+- A **three-line** endpoint indicates the column that holds the foreign key (the "many" side).
+
+If a column involved in a relationship is removed from its table, the link is dropped automatically.
+
+## Generating SQL DDL
+
+Click **Generate SQL** (`Alt+Ctrl+S`) to generate `CREATE TABLE` DDL for every table in the diagram. The generated SQL opens in the Query Tool ready to execute.
+
+To include `DROP TABLE IF EXISTS` statements before each `CREATE TABLE`, click the dropdown arrow next to the **Generate SQL** button and select **With DROP Table**.
+
+```sql
+-- Example of generated DDL output
+CREATE TABLE public.orders (
+    id SERIAL PRIMARY KEY,
+    customer_id INTEGER NOT NULL,
+    order_date DATE NOT NULL,
+    total NUMERIC(10, 2)
+);
+
+CREATE TABLE public.order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+    unit_price NUMERIC(10, 2) NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES public.orders(id)
+);
+```
+
+## Adding notes
+
+Click **Add/Edit note** (`Alt+Ctrl+N`) or click the note button on a table node to open the notes popup. Notes are saved with the diagram file and displayed as a button on the table node whenever content is present.
+
+## Saving and exporting
+
+- **Save** (`Ctrl+S`) — saves the diagram to its current file.
+- **Save As** (`Ctrl+Shift+S`) — saves to a new file location.
+- **Download image** (`Alt+Ctrl+I`) — exports the canvas as an image file for use in documentation or presentations.

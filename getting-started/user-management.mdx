@@ -1,0 +1,219 @@
+---
+title: "User management"
+description: "Add, edit, deactivate, and delete pgAdmin users through the UI or the setup.py command-line tool."
+---
+
+Administrators can manage pgAdmin users, roles, and permissions from the **User Management** screen. Access it from the top-right user menu while logged in as an administrator.
+
+<Note>
+Users with the **Administrator** role can add, edit, and remove other pgAdmin users. Administrators otherwise have the same capabilities as users with the **User** role.
+</Note>
+
+## Users tab
+
+The **Users** tab lists all pgAdmin users. Use the **Search** field to filter by authentication source, username, or email address. For example, entering `ldap` shows only users whose authentication source is LDAP.
+
+### Adding a user
+
+<Steps>
+  <Step title="Click Add">
+    Click the **Add (+)** button in the top-left corner of the Users tab. A dialog opens for the new user's details.
+  </Step>
+  <Step title="Fill in the user details">
+    Complete the fields for the new user:
+
+    - **Authentication source** — Select the authentication type: `internal`, `ldap`, `kerberos`, `oauth2`, or `webserver`. If the server is configured for `internal` only, this field is disabled.
+    - **Username** — Available when authentication source is not `internal`. For internal users, the email address serves as the username.
+    - **Email** — Required for `internal` authentication.
+    - **Role** — Select **Administrator** for admin privileges, or **User** for a standard account.
+    - **Active** — Toggle on to enable the account. Toggle off to deactivate without deleting.
+    - **New password / Confirm password** — Set the password for internal users. These fields are disabled for external authentication sources.
+  </Step>
+  <Step title="Save">
+    Click **Save** (or press Enter) to create the user.
+  </Step>
+</Steps>
+
+### Editing a user
+
+Click the edit icon on any row in the Users tab to modify that user's role, email, password, or active status.
+
+### Deactivating a user
+
+Toggle the **Active** switch off on a user's row to disable the account without deleting it. The user will not be able to log in while the account is inactive.
+
+### Unlocking a locked account
+
+If a user has been locked out due to too many failed login attempts, the **Locked** switch on their row will be enabled. Toggle the **Locked** switch off to restore access.
+
+<Note>
+The **Locked** switch can only be changed when the account is locked. You cannot pre-lock an account through this interface.
+</Note>
+
+### Deleting a user
+
+Click the trash icon on a user's row and confirm the deletion in the **Delete user?** dialog. If the user owns any shared servers, pgAdmin opens a **Change Ownership** dialog so you can reassign those servers before the account is removed.
+
+## Roles tab
+
+The **Roles** tab lets administrators create named roles that group permissions together. You can then assign roles to users instead of managing permissions per user.
+
+### Adding a role
+
+<Steps>
+  <Step title="Click Add">
+    Click the **Add (+)** button in the Roles tab.
+  </Step>
+  <Step title="Fill in role details">
+    - **Name** — A unique name for the role.
+    - **Description** — A brief description of what the role represents.
+  </Step>
+  <Step title="Save">
+    Click **Save** to create the role.
+  </Step>
+</Steps>
+
+### Deleting a role
+
+Click the trash icon on a role's row and confirm the deletion. If the role is associated with users or resources, reassign those before deleting.
+
+## Permissions tab
+
+The **Permissions** tab lets administrators grant or revoke specific permissions for a selected role.
+
+- Use the **Search** field to filter the permissions list by name.
+- Select one or more permissions and choose to grant or revoke them for the role.
+- Changes take effect immediately.
+
+## CLI user management with setup.py
+
+You can manage users from the command line using the `setup.py` script. Use the Python interpreter that runs pgAdmin, typically found in the pgAdmin virtual environment.
+
+<Note>
+When using a PIP wheel installation, the `pgadmin4-cli` command is available directly without specifying the Python interpreter:
+
+```bash
+pgadmin4-cli add-user user1@gmail.com password --role 1
+```
+</Note>
+
+### Add a user
+
+```bash
+# Add an internal user with email and password
+/path/to/python /path/to/setup.py add-user user1@gmail.com password
+
+# Add an administrator
+/path/to/python /path/to/setup.py add-user user1@gmail.com password --admin
+
+# Add a user with a specific role name
+/path/to/python /path/to/setup.py add-user user1@gmail.com password --role Users
+
+# Set account status on creation
+/path/to/python /path/to/setup.py add-user user1@gmail.com password --active
+/path/to/python /path/to/setup.py add-user user1@gmail.com password --inactive
+```
+
+### Add an external authentication user
+
+```bash
+# Add an LDAP user (email and role are optional)
+/path/to/python /path/to/setup.py add-external-user user1@gmail.com ldap
+
+# Specify an email address for the external user
+/path/to/python /path/to/setup.py add-external-user ldapuser ldap --email user1@gmail.com
+
+# Add an external user as administrator
+/path/to/python /path/to/setup.py add-external-user ldapuser ldap --admin
+
+# Add an external user with a specific role
+/path/to/python /path/to/setup.py add-external-user ldapuser ldap --role Users
+```
+
+Supported authentication sources for external users: `ldap`, `kerberos`, `oauth2`, `webserver`.
+
+### Update a user
+
+```bash
+# Change a user's password
+/path/to/python /path/to/setup.py update-user user1@gmail.com --password new-password
+
+# Change role
+/path/to/python /path/to/setup.py update-user user1@gmail.com --admin
+/path/to/python /path/to/setup.py update-user user1@gmail.com --role Users
+
+# Change active status
+/path/to/python /path/to/setup.py update-user user1@gmail.com --active
+/path/to/python /path/to/setup.py update-user user1@gmail.com --inactive
+```
+
+### Update an external user
+
+```bash
+# Change the email address of an LDAP user
+/path/to/python /path/to/setup.py update-external-user ldapuser --auth-source ldap --email newemail@gmail.com
+```
+
+### Delete a user
+
+```bash
+# Delete an internal user (uses email address)
+/path/to/python /path/to/setup.py delete-user user1@gmail.com --auth-source internal
+
+# Skip the confirmation prompt
+/path/to/python /path/to/setup.py delete-user user1@gmail.com --auth-source internal --yes
+
+# Delete an LDAP user
+/path/to/python /path/to/setup.py delete-user ldapuser --auth-source ldap
+```
+
+### Get user details
+
+```bash
+# List all users
+/path/to/python /path/to/setup.py get-users
+
+# Get details for a specific user
+/path/to/python /path/to/setup.py get-users --username user1@gmail.com
+```
+
+Add `--json` to any command to receive output in JSON format.
+
+### Bulk import users
+
+Use `load-users` to import multiple users from a JSON file:
+
+```bash
+/path/to/python /path/to/setup.py load-users /path/to/users.json
+```
+
+The JSON file must contain a `users` array:
+
+```json
+{
+    "users": [
+        {
+            "username": "admin@example.com",
+            "email": "admin@example.com",
+            "password": "securepassword",
+            "role": "Administrator",
+            "active": true,
+            "auth_source": "internal"
+        },
+        {
+            "username": "ldap_user",
+            "email": "ldap_user@example.com",
+            "role": "User",
+            "active": true,
+            "auth_source": "ldap"
+        }
+    ]
+}
+```
+
+The command handles errors gracefully:
+
+- Users that already exist are skipped.
+- Invalid roles are reported and skipped.
+- Internal users without a password are reported and skipped.
+- Passwords shorter than 6 characters are reported and skipped.

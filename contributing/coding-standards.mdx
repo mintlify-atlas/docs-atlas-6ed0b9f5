@@ -1,0 +1,152 @@
+---
+title: 'Coding standards'
+description: 'Python, JavaScript, CSS, and SQL coding standards for pgAdmin 4 contributions.'
+---
+
+pgAdmin uses multiple languages and frameworks. Each has its own coding conventions. All contributors are expected to follow these standards — the code review process explicitly checks for compliance.
+
+## General rules
+
+These rules apply to all languages:
+
+- Use **4 spaces** for indentation. Do not use tabs.
+- Keep lines reasonably short. Many parts of the codebase use 80 characters as a soft limit, but the hard limit is **120 characters**. Avoid excessively long lines, especially on displays where line wrapping reduces readability.
+- Include comments wherever the purpose or behavior of code is not immediately obvious from reading it.
+
+## Python
+
+Python is used for the backend web server. All Python code must follow [PEP 8](https://www.python.org/dev/peps/pep-0008/).
+
+Every Python file must begin with the standard copyright header and a module docstring:
+
+```python
+##########################################################################
+#
+# pgAdmin 4 - PostgreSQL Tools
+#
+# Copyright (C) 2013 - 2026, The pgAdmin Development Team
+# This software is released under the PostgreSQL Licence
+#
+##########################################################################
+
+"""Integration hooks for server groups."""
+
+from flask import render_template, url_for
+from flask.ext.security import current_user
+
+from pgadmin.settings.settings_model import db, ServerGroup
+
+def get_nodes():
+    """Return a JSON document listing the server groups for the user"""
+    groups = ServerGroup.query.filter_by(user_id=current_user.id)
+
+    value = ''
+    for group in groups:
+        value += '{"id":%d,"label":"%s","icon":"icon-server-group","inode":true},' \
+                 % (group.id, group.name)
+
+    value = value[:-1]
+
+    return value
+```
+
+Key conventions:
+
+- Include PyDoc comments for all functions, classes, and modules.
+- Node modules should have the docstring `"""Implements the XXXX node"""`.
+- Copyright years must be formatted with start year `2013` and the current year as the end, for example: `Copyright (C) 2013 - 2026, The pgAdmin Development Team`.
+- A blank line must follow the copyright header block.
+- Use `pycodestyle` (formerly `pep8`) to validate your code before submitting.
+
+## JavaScript
+
+Client-side code is written in JavaScript using React and various plugins. Some code is rendered from Jinja2 templates (to inject user settings); other code is built from module hooks.
+
+From pgAdmin 3.0 onwards, all new or refactored code should use **ES6** features and conventions.
+
+Function names use lowercase words separated by underscores. Variable names should be short but descriptive, also in lowercase:
+
+```javascript
+// Delete a server group
+function delete_server_group(item) {
+    alertify.confirm(
+        'Delete server group?',
+        'Are you sure you wish to delete the server group "{0}"?'.replace('{0}', tree.getLabel(item)),
+        function() {
+            var id = tree.getId(item)
+            $.post("{{ url_for('NODE-server-group.delete') }}", { id: id })
+                .done(function(data) {
+                    if (data.success == 0) {
+                        report_error(data.errormsg, data.info);
+                    } else {
+                        var next = tree.next(item);
+                        var prev = tree.prev(item);
+                        tree.remove(item);
+                        if (next.length) {
+                            tree.select(next);
+                        } else if (prev.length) {
+                            tree.select(prev);
+                        }
+                    }
+                }
+            )
+        },
+        null
+    )
+}
+```
+
+## CSS
+
+CSS3 is used for all styling and layout.
+
+- Styling must never be applied inline in HTML. All styles must be in external stylesheets.
+- Stylesheets must include comments explaining the purpose of non-obvious styles.
+- Specify one style property per line.
+- All stylesheets must be CSS3 compliant.
+
+```css
+/* iFrames should have no border */
+iframe {
+    border-width: 0;
+}
+
+/* Ensure the codemirror editor displays full height gutters when resized */
+.CodeMirror, .CodeMirror-gutters {
+    height: 100% !important;
+}
+```
+
+Most custom styling lives in the module that uses it, advertised to the module loader via hooks. Global styling overrides are placed in `overrides.css` in the main static file directory.
+
+## HTML
+
+All HTML must be **HTML5 compliant**. Most HTML is rendered from Jinja2 templates by Flask.
+
+## Database code (SQL)
+
+Generated SQL must:
+
+- Use **4-space indentation**.
+- Have no leading or trailing blank lines.
+- Be consistently formatted for readability.
+
+## Commit messages
+
+Write clear commit messages with a concise one-line summary at the top. If the change requires more explanation, add further paragraphs after a blank line following the summary.
+
+Each pull request must represent a **single bug fix or feature** as a single commit. Squash multiple commits before submitting if necessary.
+
+## Testing requirements
+
+All submissions must include:
+
+- **Unit test coverage** for new functions and classes.
+- **API test coverage** for new or changed REST endpoints.
+- **Feature test coverage** where appropriate.
+
+The code review process explicitly checks that test coverage is adequate before a pull request is accepted.
+
+## Code reuse
+
+Reuse existing code wherever possible. Factor shared logic into a suitably central location. Do not copy and paste code unless the copy genuinely requires modifications — and if it does, update all comments in the copy to accurately describe the copied version.

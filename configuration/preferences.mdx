@@ -1,0 +1,412 @@
+---
+title: 'Preferences'
+description: 'Customize pgAdmin behavior using the Preferences dialog — from browser display to query tool options, themes, and keyboard shortcuts.'
+---
+
+The **Preferences** dialog lets you customize how pgAdmin behaves for your account. Preferences are stored per-user in the pgAdmin configuration database, so each user has their own independent settings.
+
+## Opening preferences
+
+<Tabs>
+  <Tab title="Classic layout">
+    Select **Preferences** from the **File** menu.
+  </Tab>
+  <Tab title="Workspace layout">
+    Click the **Settings** button at the bottom-left corner of the window.
+  </Tab>
+</Tabs>
+
+## Using the preferences dialog
+
+The **Preferences** dialog has a tree control in the left pane. Each node gives access to a group of related settings.
+
+- Click **Save** to apply your changes.
+- Click **Reset all preferences** to restore all settings to their defaults.
+- Use the **Search** box to find preferences by label or help text.
+
+---
+
+## AI
+
+The **AI** node configures AI-powered features and LLM providers.
+
+<Note>
+  AI features must be enabled in the server configuration (`LLM_ENABLED = True` in `config.py`) for these preferences to appear.
+</Note>
+
+Use the **Default Provider** drop-down to select your LLM provider. Supported options are **Anthropic**, **OpenAI**, **Ollama**, and **Docker Model Runner**.
+
+<AccordionGroup>
+  <Accordion title="Anthropic">
+    - **API URL** — Custom API endpoint. Leave empty to use the default Anthropic API (`https://api.anthropic.com/v1`).
+    - **API Key File** — Path to a file containing your Anthropic API key. The `~` prefix expands to the home directory of the user running the pgAdmin server process.
+    - **Model** — Select from available Claude models. Click the refresh button to fetch the latest list from your configured endpoint.
+  </Accordion>
+  <Accordion title="OpenAI">
+    - **API URL** — Custom API endpoint. Leave empty to use the default OpenAI API (`https://api.openai.com/v1`). You can also point this at any OpenAI-compatible provider such as LiteLLM, LM Studio, or EXO.
+    - **API Key File** — Path to a file containing your OpenAI API key.
+    - **Model** — Select from available GPT models. Click the refresh button to fetch the latest list.
+  </Accordion>
+  <Accordion title="Ollama">
+    - **API URL** — Ollama server URL. Default: `http://localhost:11434`.
+    - **Model** — Select from available models or enter a custom model name (for example, `llama2` or `mistral`).
+  </Accordion>
+  <Accordion title="Docker Model Runner">
+    - **API URL** — Docker Model Runner API URL. Default: `http://localhost:12434`. Requires Docker Desktop 4.40 or later.
+    - **Model** — Select from available models or enter a custom model name (for example, `ai/qwen3-coder`).
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Browser
+
+The **Browser** node controls how the object explorer tree and workspace behave.
+
+### Display
+
+| Preference | Description |
+|---|---|
+| Auto-expand sole children | When enabled, automatically expands a tree node if it has only one child. |
+| Confirm before close/reset in object properties dialog | Warns you before closing a properties dialog with unsaved changes. |
+| Confirm on close or refresh | Prompts before allowing a browser close or page refresh. |
+| Object explorer state saving interval | Interval in seconds between treeview state saves. Set to `-1` to disable. |
+| Hide shared servers | Hides shared servers from the object explorer. Only visible in server mode. |
+| Show column data type | Shows data types alongside column names in the tree. |
+| Show empty object collections | Shows or hides empty object collections in the tree. |
+| Show system objects | Displays system schemas (for example, `pg_temp`) and system columns (for example, `xmin`, `ctid`). |
+| Show template databases | Displays `template0` and `template1` in the tree. |
+
+### Keyboard shortcuts
+
+Configure shortcuts for main window navigation. For each shortcut, select the modifier keys (Ctrl, Alt, Shift) and the key character.
+
+### Nodes
+
+Choose which database object types appear in the browser tree. Toggle the switch next to each object type to show or hide it. Hiding rarely-used object types can speed up tree loading when querying system catalogs.
+
+### Object breadcrumbs
+
+- **Enable object breadcrumbs** — Show or hide the breadcrumb trail that appears when hovering over a tree node.
+- **Show comment with object breadcrumbs** — Include the object's comment in the breadcrumb tooltip.
+
+### Processes
+
+- **Process details/logs retention days** — Number of days before process info and logs are automatically cleared.
+
+### Properties
+
+- **Count rows if estimated less than** — Runs `SELECT count(*)` on a table if its estimated row count (from statistics) is below this value. Default: 2000.
+- **Maximum job history rows** — Maximum rows to show on the statistics tab for pgAgent jobs. Default: 250.
+
+### Tab settings
+
+- **Debugger tab title placeholder** — Customize the title displayed on debugger tabs.
+- **Dynamic tab size** — When enabled, tabs resize to fit their title text.
+- **PSQL tool tab title placeholder** — Customize PSQL tool tab titles.
+- **Open in new browser tab** — Opens Query Tool, Schema Diff, or Debugger in a new browser tab.
+- **Query tool tab title placeholder** — Customize query tool tab titles.
+- **View/Edit tab title placeholder** — Customize View/Edit Data tab titles.
+
+---
+
+## Dashboards
+
+### Display
+
+- **Warning/alert threshold** — Highlight long-running queries on the dashboard at this threshold.
+- **Show activity** — Show or hide activity tables on dashboards.
+- **Show graphs** — Show or hide performance graphs on dashboards.
+
+### Refresh rates
+
+Set how frequently (in seconds) each graph on the Dashboard tab refreshes its data:
+
+| Graph | Preference |
+|---|---|
+| Average load statistics | Average load statistics refresh rate |
+| Block I/O statistics | Block I/O statistics refresh rate |
+| CPU usage per process | CPU usage per process statistics refresh rate |
+| Handle & process count | Handle & process count statistics refresh rate |
+| I/O analysis | I/O analysis statistics refresh rate |
+| Memory usage per process | Memory usage per process statistics refresh rate |
+| Memory usage | Memory usage statistics refresh rate |
+| PGD replication lag | PGD replication lag refresh rate |
+| CPU time by process mode | Percentage of CPU time by process mode statistics refresh rate |
+| Session statistics | Session statistics refresh rate |
+| Swap memory usage | Swap memory usage statistics refresh rate |
+| Transaction throughput | Transaction throughput refresh rate |
+| Tuples in | Tuples in refresh rate |
+| Tuples out | Tuples out refresh rate |
+
+---
+
+## Debugger
+
+The **Debugger** node contains keyboard shortcut configuration for the debugger window.
+
+---
+
+## ERD Tool
+
+### Keyboard shortcuts
+
+Configure shortcuts for ERD Tool window navigation.
+
+### Options
+
+| Preference | Description |
+|---|---|
+| Cardinality notation | The notation format used for relationship links. |
+| Format ERD project file | Format the `.pgerd` JSON project file for readability. |
+| Image download resolution | Resolution for downloaded ERD images. Higher values use more memory. |
+| SQL with DROP table | Adds a `DROP TABLE` statement before each `CREATE TABLE` in generated SQL. |
+| Table relation depth | Depth limit when generating an ERD for a specific table. Use `-1` for no limit. |
+
+---
+
+## Editor
+
+### Keyboard shortcuts
+
+Configure shortcuts for the SQL editor.
+
+### Options
+
+| Preference | Description |
+|---|---|
+| Auto-indent new line | Automatically indents new lines to match the previous line. |
+| Brace matching | Highlights matching pairs of brackets. |
+| Code folding | Enables or disables code folding. Disabling improves performance with large files. |
+| Cursor blink rate | Speed at which the cursor blinks. |
+| Font family | Font for all SQL editors. Falls back to Source Code Pro if not found. |
+| Font ligatures | Enables ligatures in SQL editors if the font supports them. |
+| Font size | Font size for text boxes and editors. |
+| Highlight selection matches | Highlights other occurrences of the selected text. |
+| Insert bracket pairs | Automatically inserts a closing bracket when you type an opening one. |
+| Line wrapping | Enables line wrapping. |
+| Plain text mode | Disables keyword highlighting and code folding for improved performance with large files. |
+
+### SQL formatting
+
+| Preference | Description |
+|---|---|
+| Data type case | Convert data type names to upper, lower, or preserve case. |
+| Expression width | Maximum characters in parenthesized expressions before wrapping. |
+| Function case | Convert function names to upper, lower, or preserve case. |
+| Identifier case | Convert object names to upper, lower, or capitalized case. |
+| Keyword case | Convert SQL keywords to upper, lower, or preserve case. |
+| Lines between queries | Number of blank lines between SQL statements. |
+| Logical operator new line | Place newline before or after `AND`, `OR`, and `XOR`. |
+| New line before semicolon | Place the query separator (`;`) on its own line. |
+| Spaces around operators | Include spaces on either side of operators. |
+| Tab size | Number of spaces per indent. |
+| Use spaces | Use spaces instead of tab characters for indentation. |
+
+---
+
+## Graphs
+
+| Preference | Description |
+|---|---|
+| Chart line width | Width of lines in line charts. |
+| Show graph data points | Display individual data points on graph lines. |
+| Show mouse hover tooltip | Display a tooltip with data point values when hovering over a graph. |
+| Use different data point styles | Use a distinct marker style for each line on a graph. |
+
+---
+
+## Miscellaneous
+
+### File downloads
+
+<Note>
+  File download preferences are only visible and applicable in desktop mode.
+</Note>
+
+| Preference | Description |
+|---|---|
+| Automatically open downloaded files | Open downloaded files in the system's default application. |
+| Enable binary data download | Allow binary data to be downloaded from the result grid. Disabled by default to limit server memory usage. |
+| Prompt for download location | Prompt for a save location after clicking the download button. |
+
+### User interface
+
+| Preference | Description |
+|---|---|
+| Language | Display language for the pgAdmin client. |
+| Layout | Choose between **Classic** and **Workspace** layouts. Workspace is the default. |
+| Open Query Tool/PSQL in their respective workspaces | When enabled, Query Tool and PSQL tabs always open in their dedicated workspace area. |
+| Save the application state | Saves the state of Query Tool, ERD, Schema Diff, and PSQL tabs so they can be restored after an unexpected close or refresh. |
+| Themes | Select a theme: **Light**, **Dark**, **High Contrast**, or **System** (follows your OS setting). |
+
+---
+
+## Paths
+
+### Binary paths
+
+Specify the directory containing PostgreSQL utility programs (`pg_dump`, `pg_dumpall`, `pg_restore`, and `psql`) for each server version.
+
+- **EDB Advanced Server binary path** — Path to EDB Postgres Advanced Server utilities, per server version.
+- **PostgreSQL binary path** — Path to PostgreSQL utilities, per server version.
+
+Use the **Validate path** button to verify that the utilities exist and check their versions. If a path is not set for a specific version, pgAdmin uses the version marked as **Set as default**, or falls back to standard installation locations.
+
+### Help
+
+- **PostgreSQL help path** — Path to PostgreSQL documentation. The `$VERSION$` placeholder is replaced with the current database version.
+
+---
+
+## Query Tool
+
+### Auto completion
+
+- **Autocomplete on key press** — When enabled, autocompletion appears as you type. When disabled, press Ctrl+Space (or Cmd+Space) to trigger it.
+- **Keywords in uppercase** — Show SQL keywords in uppercase in the autocomplete list.
+
+### CSV/TXT output
+
+| Preference | Description |
+|---|---|
+| CSV field separator | Character used to separate fields in CSV/TXT output. |
+| CSV quote character | Quote character used in CSV/TXT output. |
+| CSV quoting | Which fields to quote: **Strings**, **All**, or **None**. |
+| Replace null values with | String used to represent `NULL` in output files. Default: `NULL`. |
+
+### Display
+
+- **Connection status** — Show connection and transaction status in each Query Tool instance.
+- **Connection status refresh rate** — Seconds between connection/transaction status updates.
+- **Show query success notification** — Display a notification when a query completes successfully.
+
+### Explain
+
+| Preference | Description |
+|---|---|
+| Show buffers | Include buffer usage information in graphical EXPLAIN output. |
+| Show costs | Include estimated startup and total cost, row count, and row width. |
+| Show settings | Include configuration parameter values at the time of plan generation. |
+| Show summary | Include a summary of the query plan. |
+| Show timing | Include startup time and time spent in each plan node. |
+| Show wal | Include WAL record generation information. |
+| Verbose output | Include extended plan information. |
+
+### Graph visualiser
+
+- **Row limit** — Maximum number of rows plotted on a chart.
+
+### Options
+
+| Preference | Description |
+|---|---|
+| Auto commit | Automatically commit each successful query. |
+| Auto rollback on error | Automatically roll back failed queries. |
+| Copy SQL from main window to query tool | Copies the selected object's `CREATE` SQL into the Query Tool when it opens. |
+| Open the file in a new tab | Open new files in a new Query Tool tab. |
+| Prompt to commit/rollback active transactions | Prompt when closing the Query Tool with an uncommitted transaction. |
+| Prompt to save unsaved data changes | Prompt when exiting the data editor with unsaved changes. |
+| Prompt to save unsaved query changes | Prompt when exiting the Query Tool with unsaved query modifications. |
+| Show View/Edit Data promotion warning | Warn when promoting a View/Edit Data query to a full query edit. |
+| Sort View Data results by primary key columns | Sort results by primary key columns by default in View/Edit Data (All Rows). |
+| Underline query at cursor | Parse and underline the query at the cursor position. |
+| Underlined query execute warning | Warn before executing the underlined query. |
+| Use server cursor | Fetch the result set using a server-side cursor. |
+
+### Results grid
+
+| Preference | Description |
+|---|---|
+| Columns sized by | Size columns by **Column data** (max data width) or **Column name** (header width). |
+| Data result rows per page | Number of rows fetched per page. Overrides `DATA_RESULT_ROWS_PER_PAGE` from config. |
+| Max column data display length | Maximum characters shown in a data cell before truncating. |
+| Maximum column width | Maximum column width in pixels when sized by column data. |
+| Result copy field separator | Field separator for copied data. |
+| Result copy quote character | Quote character for copied data. |
+| Result copy quoting | Which fields to quote when copying: **All**, **None**, or **Strings**. |
+| Striped rows | Alternate row background colors in the result grid. |
+
+### Keyboard shortcuts
+
+Configure shortcuts for Query Tool window navigation.
+
+---
+
+## Schema Diff
+
+| Preference | Description |
+|---|---|
+| Ignore Grant/Revoke | Ignore `GRANT` and `REVOKE` statements when comparing objects. |
+| Ignore Owner | Ignore object ownership differences when comparing. |
+| Ignore Tablespace | Ignore tablespace differences when comparing objects. |
+| Ignore Whitespace | Ignore whitespace differences in string objects. |
+
+---
+
+## Storage
+
+| Preference | Description |
+|---|---|
+| File dialog view | Display style for the file manager: **List** or **Grid**. |
+| Last directory visited | Starting directory for the file manager. |
+| Maximum file upload size (MB) | Maximum file size allowed for uploads via the file manager. |
+| Show hidden files and folders | Display hidden files and directories in the file manager. |
+
+---
+
+## Managing preferences from the command line
+
+You can read and write preferences for any user without opening the UI using the `setup.py` script.
+
+<Note>
+  Use the same Python interpreter that runs pgAdmin — typically the one in the pgAdmin virtual environment — to ensure all required packages are available.
+</Note>
+
+### Get all preferences
+
+```bash
+/path/to/python /path/to/setup.py get-prefs
+```
+
+### Set a preference
+
+```bash
+/path/to/python /path/to/setup.py set-prefs user@example.com sqleditor:editor:comma_first=true
+```
+
+Set multiple preferences at once:
+
+```bash
+/path/to/python /path/to/setup.py set-prefs user@example.com \
+  sqleditor:editor:comma_first=true \
+  sqleditor:keyboard_shortcuts:toggle_case=true
+```
+
+Specify an authentication source (defaults to `internal`):
+
+```bash
+/path/to/python /path/to/setup.py set-prefs user@example.com \
+  sqleditor:editor:comma_first=true \
+  --auth-source=ldap
+```
+
+### Set preferences from a JSON file
+
+```bash
+/path/to/python /path/to/setup.py set-prefs user@example.com \
+  --input-file /path/to/preferences.json
+```
+
+The JSON file uses `preference_key=value` pairs. You can find the key for any preference by hovering over it in the Preferences UI.
+
+```json preferences.json
+{
+  "preferences": {
+    "browser:display:show_system_objects": true,
+    "browser:display:show_user_defined_templates": true,
+    "browser:display:confirm_on_refresh_close": false,
+    "misc:user_interface:theme": "dark"
+  }
+}
+```

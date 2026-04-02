@@ -1,0 +1,327 @@
+---
+title: "Query Tool"
+description: "Write and execute SQL queries with syntax highlighting, autocompletion, execution plans, and an AI assistant in pgAdmin's powerful Query Tool."
+---
+
+The Query Tool is a feature-rich environment for executing arbitrary SQL commands and reviewing result sets. Access it via **Tools → Query Tool** from the menu bar, or through the context menu of a database node in the Object Explorer.
+
+You can open multiple Query Tool tabs simultaneously. Each tab maintains its own independent connection and query history.
+
+## The two-panel layout
+
+The Query Tool is divided into two panels:
+
+- **Upper panel** — the SQL Editor, plus tabs for History, Scratch Pad, and AI Assistant.
+- **Lower panel** — the Data Output area, with tabs for results, the Explain plan, Messages, Notifications, and the Graph Visualiser.
+
+## Opening the Query Tool
+
+<Tabs>
+  <Tab title="Classic UI">
+    <Steps>
+      <Step title="Connect to a server">
+        In the Object Explorer, expand a server and select a database node.
+      </Step>
+      <Step title="Open the tool">
+        Go to **Tools → Query Tool**, or right-click the database node and choose **Query Tool**.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Workspace layout">
+    <Steps>
+      <Step title="Open the Query Tool workspace">
+        Click the Query Tool workspace button. The Welcome page opens.
+      </Step>
+      <Step title="Connect to a server">
+        Select an existing server from the **Existing Server** dropdown, or fill in the connection fields manually:
+        - **Host name/address** — IP address or fully qualified domain name.
+        - **Port** — listener port (default: 5432).
+        - **Database** — database name to connect to.
+        - **User** — username for authentication.
+        - **Password** — password for authentication.
+        - **Role** — optional role to assume after connecting.
+        - **Service** — optional `pg_service.conf` service name.
+      </Step>
+      <Step title="Launch the tool">
+        Click **Connect & Open Query Tool**. If no password was entered, you are prompted for one.
+      </Step>
+    </Steps>
+
+    <Note>
+      The Workspace layout lets you connect to ad-hoc servers not registered in the Object Explorer. All Query Tool and View/Edit Data tabs open within the same workspace.
+    </Note>
+  </Tab>
+</Tabs>
+
+## SQL editor
+
+The SQL editor supports syntax coloring and autocompletion. You can type queries directly, paste from another source, or open a saved `.sql` file.
+
+### Autocompletion
+
+Press `Control+Space` while typing to trigger autocompletion. For example, type `SELECT * FROM ` and then press `Control+Space` to see a popup of table names available in the connected database.
+
+### Executing queries
+
+| Action | Shortcut | Description |
+|---|---|---|
+| Execute script | `F5` | Sends the full contents of the SQL editor to the server. If text is selected, only the selection is executed. |
+| Execute query | `Alt+F5` (macOS: `Option+F5`) | Executes the query at the current cursor position. The query is underlined automatically as you move the cursor. |
+| Stop | `Alt+Shift+Q` | Cancels the currently running query. |
+
+<Tip>
+  You can drag and drop objects from the Object Explorer tree into the SQL editor. Table and schema names are fully qualified and quoted where necessary. Functions and procedures are pasted with their parameter names.
+</Tip>
+
+### Code formatting and editing
+
+| Action | Shortcut |
+|---|---|
+| Format SQL | `Ctrl+K` |
+| Toggle comment | `Ctrl+/` |
+| Find | `Ctrl+F` |
+| Replace | `Ctrl+Shift+F` (macOS: `Option+Cmd+F`) |
+| Go to line/column | `Ctrl+L` |
+| Indent selection | `Tab` |
+| Unindent selection | `Shift+Tab` |
+| Clear query | `Alt+Ctrl+L` |
+
+Auto-indent is enabled by default: pressing Return aligns the new line to the same depth as the previous line.
+
+### Saving and loading files
+
+| Action | Shortcut |
+|---|---|
+| Open file | `Ctrl+O` |
+| Save file | `Ctrl+S` |
+
+Use **Open File** to load a previously saved query into the current tab or a new tab. Use **Save** for a quick-save of the current contents, or **Save As** to choose a new file location.
+
+## Running execution plans
+
+Click **Explain** (`F7`) to generate an EXPLAIN plan for the current query. Click **Explain Analyze** (`Shift+F7`) to run EXPLAIN ANALYZE.
+
+<Note>
+  If multiple queries are present and none is selected, Explain runs the query at the cursor position. pgAdmin generates explain plans in JSON format.
+</Note>
+
+The Explain panel shows three views:
+
+<AccordionGroup>
+  <Accordion title="Graphical">
+    A visual node graph of the query plan. Click any node to see detailed information in a popup. Click the top-right button to view JIT statistics, trigger information, and a plan summary. Download the graph as an SVG using the download button in the top-left corner.
+
+    `EXPLAIN VERBOSE` output cannot be displayed in graphical mode.
+  </Accordion>
+  <Accordion title="Table">
+    A tabular view similar to [explain.depesz.com](https://explain.depesz.com). Each row represents a plan node with exclusive timing, inclusive timing, actual vs. planned rows, loops, and more.
+
+    Row background colors indicate severity:
+    - **Red**: timing > 90% of total query time, or row estimate off by 1000×
+    - **Orange**: timing > 50%, or row estimate off by 100×
+    - **Yellow**: timing > 10%, or row estimate off by 10×
+  </Accordion>
+  <Accordion title="Statistics">
+    Two summary tables: statistics per plan node type, and statistics per table.
+  </Accordion>
+</AccordionGroup>
+
+### AI insights for explain plans
+
+When an AI provider is configured, an **AI Insights** tab appears in the Explain panel. Switch to it to get an AI-powered analysis of the execution plan that identifies performance bottlenecks and offers concrete recommendations such as:
+
+- Index creation statements for sequential scans on large tables.
+- `ANALYZE` commands to refresh stale statistics.
+- Configuration parameter adjustments.
+- Query restructuring suggestions.
+
+Each SQL recommendation includes **Copy** and **Insert** buttons. Click **Regenerate** to request a fresh analysis.
+
+<Warning>
+  All suggested changes should be carefully evaluated before applying to production databases.
+</Warning>
+
+## Data output panel
+
+After executing a query, the **Data Output** tab shows the result set in a table. You can:
+
+- Sort results by clicking column headers.
+- Select and copy cells, rows, or columns (`Ctrl+C`; use **Copy with headers** to include column names).
+- Edit data directly if the result set is updatable (see below).
+- Page through large result sets using the pagination controls.
+- Save results to a CSV file (`F8`).
+
+### Updatable result sets
+
+A result set is editable when:
+- All columns are selected directly from a single table (computed columns are read-only).
+- All primary key columns or OIDs of the table are included in the result.
+
+Editable columns show a pencil icon in the header; read-only columns show a lock icon. Changes made with Auto-commit off are part of the ongoing transaction and must be committed explicitly.
+
+```sql
+-- Example: a fully updatable query
+SELECT id, name, email FROM users WHERE active = true;
+```
+
+### Saving results to a file
+
+Click **Save results to file** (`F8`) to download the result set as a delimited text file. Configure the delimiter, quoting, and encoding in **Preferences → SQL Editor → CSV/TXT output**.
+
+## Exporting data using a query
+
+For more advanced export options, use **Tools → Export Data Using Query**. This dialog lets you:
+
+- Choose the output format: `csv`, `text`, or `binary`.
+- Set the encoding.
+- Include or exclude the header row.
+- Configure the delimiter (colon, semicolon, pipe, or tab), quote character, escape character, and NULL string.
+- Write a custom `SELECT`, `VALUES`, `INSERT`, `UPDATE`, `DELETE`, or `MERGE` statement in the **Query** tab.
+
+Click **OK** to start the export. A background process notification appears when the export completes.
+
+<Note>
+  In Server mode, you can open the exported file in the Storage Manager by clicking the storage icon in the Process Watcher window.
+</Note>
+
+## Messages panel
+
+The **Messages** tab shows server messages after each execution. On success, it displays the execution time and row count. On failure, the error message appears here and the offending SQL is underlined in the editor.
+
+## Query history panel
+
+The **History** tab records queries executed in the current session on a per-database, per-user basis.
+
+Each entry shows:
+- Date and time of execution.
+- Query text.
+- Number of rows returned.
+- Server processing time.
+- Any server messages.
+- The source of the query (indicated by toolbar icons).
+
+You can:
+- **Copy** a query to the clipboard.
+- **Copy to Query Editor** to paste it into the editor (this replaces existing editor content).
+- **Remove** individual entries or **Remove All** to clear the history.
+
+<Note>
+  By default, the last 20 queries are stored per database. Override `MAX_QUERY_HIST_STORED` in `config_local.py` to change this limit. History is not retained in View/Edit Data mode.
+</Note>
+
+## AI Assistant panel
+
+The **AI Assistant** tab provides a chat interface for generating SQL from natural language. It requires an AI provider to be configured in **Preferences → AI**.
+
+<Steps>
+  <Step title="Open the AI Assistant">
+    Click the **AI Assistant** tab in the upper panel, or use the AI Assistant toolbar button.
+  </Step>
+  <Step title="Describe what you need">
+    Type a description of the query you want. For example: `Show the total sales per region for the last 30 days, sorted descending.`
+  </Step>
+  <Step title="Submit">
+    Press Enter or click the send button.
+  </Step>
+  <Step title="Use the generated SQL">
+    The AI returns syntax-highlighted SQL. Use the action buttons:
+    - **Insert** — inserts the SQL at the current cursor position.
+    - **Replace** — replaces all content in the SQL editor.
+    - **Copy** — copies the SQL to the clipboard.
+  </Step>
+</Steps>
+
+The AI Assistant maintains conversation context, so you can refine queries iteratively. For example, after receiving a query you can follow up with `also add a filter for active users only`.
+
+<Warning>
+  The AI uses schema inspection to understand your database structure. All generated SQL should be reviewed before execution. The feature supports SELECT, INSERT, UPDATE, DELETE, and DDL statements.
+</Warning>
+
+**Tips for effective prompts:**
+- Reference table and column names when you know them.
+- Describe the output format (e.g., `show count by category`).
+- For complex requirements, break them into steps.
+- Use the **Clear** button to start a new conversation.
+
+## Notifications panel
+
+Use the **Notifications** tab to observe PostgreSQL `LISTEN`/`NOTIFY` events. The tab shows the recorded time, event name, process ID, and payload for each notification received on channels you are listening to.
+
+```sql
+-- Session 1: start listening
+LISTEN "my_channel";
+
+-- Session 2: send a notification
+SELECT pg_notify('my_channel', 'hello from session 2');
+```
+
+## Graph Visualiser
+
+Click the **Graph Visualiser** toolbar button to plot query results as a chart. Supported chart types: Line, Stacked Line, Bar, Stacked Bar, and Pie.
+
+Choose the X-axis column (or `<Row Number>` for sequential row labels), then choose one or more Y-axis columns. Click **Generate** to render the chart. Use click-and-drag on the chart to zoom in, and **Zoom to original** to reset. Download the chart image with the **Download** button.
+
+## Macros
+
+Macros let you execute a predefined SQL query with a single key press.
+
+<Steps>
+  <Step title="Open macro management">
+    Go to **Macros → Manage Macros** in the Query Tool menu bar.
+  </Step>
+  <Step title="Create a macro">
+    Select a key binding, enter a name and the SQL query. Use `$SELECTION$` as a placeholder — it will be replaced by the currently selected text in the editor at execution time.
+  </Step>
+  <Step title="Save">
+    Click **Save**.
+  </Step>
+</Steps>
+
+To add the current query to macros quickly, write and select your query, then go to **Macros → Add to macros**.
+
+To execute a macro, press its assigned shortcut key or select it from the **Macros** menu.
+
+## Connection status and switching databases
+
+The connection status icon in the Query Tool shows the current connection and transaction state. Click the connection link next to the status icon to switch databases or create a new connection:
+
+<Steps>
+  <Step title="Open connection options">
+    Click the connection link in the Query Tool toolbar.
+  </Step>
+  <Step title="Add a new connection">
+    Select **New Connection** from the dropdown, then choose the server, database, user, and role.
+  </Step>
+  <Step title="Switch to the connection">
+    Select the newly created connection from the dropdown list.
+  </Step>
+</Steps>
+
+## Server-side cursors
+
+Server-side cursors allow partial retrieval of large datasets without loading the entire result set into memory.
+
+Enable server-side cursors in **Preferences → Query Tool → Options** by setting **Use server cursor?** to `True`, or enable it per-session from the **Execute** menu in the toolbar.
+
+<Warning>
+  Server-side cursors require transaction mode — pgAdmin enables this automatically when the feature is on. The **First Page** and **Last Page** pagination buttons are disabled when using server-side cursors because the total row count is not returned by the server.
+</Warning>
+
+## Key keyboard shortcuts summary
+
+| Action | Shortcut |
+|---|---|
+| Execute script | `F5` |
+| Execute query at cursor | `Alt+F5` |
+| Explain | `F7` |
+| Explain Analyze | `Shift+F7` |
+| Save data changes | `F6` |
+| Save results to file | `F8` |
+| Stop query | `Alt+Shift+Q` |
+| Format SQL | `Ctrl+K` |
+| Open file | `Ctrl+O` |
+| Save file | `Ctrl+S` |
+| Toggle comment | `Ctrl+/` |
+| Find | `Ctrl+F` |
+| Commit | `Shift+Ctrl+M` |
+| Rollback | `Shift+Ctrl+R` |

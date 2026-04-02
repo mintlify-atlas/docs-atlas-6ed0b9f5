@@ -1,97 +1,79 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "pgAdmin 4 Documentation"
+description: "The leading open-source administration and development platform for PostgreSQL databases."
 ---
 
-## Setting up
+pgAdmin 4 is the most popular and feature-rich open-source management tool for PostgreSQL. Whether you're managing a single local database or a fleet of cloud-hosted clusters, pgAdmin gives you a powerful graphical interface to administer, develop, and query your databases.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/getting-started/deployment">
+    Get pgAdmin installed and connected to your first PostgreSQL server in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Query Tool" icon="terminal" href="/using/query-tool">
+    Write and execute SQL queries with syntax highlighting and autocompletion.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Database Management" icon="database" href="/using/managing-databases">
+    Create, alter, and manage PostgreSQL databases and all their objects.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Developer Tools" icon="code" href="/using/debugger">
+    Debug PL/pgSQL functions, visualize schemas with ERD, and diff database schemas.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Choose your deployment
 
-Everything you need to create world-class documentation.
+pgAdmin 4 supports three deployment modes so you can use it however fits your workflow.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Desktop" icon="desktop" href="/getting-started/desktop-deployment">
+    Run pgAdmin as a native app on Windows, macOS, or Linux using the Electron runtime.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Server" icon="server" href="/getting-started/server-deployment">
+    Deploy behind a web server with WSGI for multi-user team environments.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Container" icon="docker" href="/getting-started/container-deployment">
+    Run the official Docker image for easy containerized deployment.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Key features
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Backup & Restore" icon="floppy-disk" href="/using/backup-restore">
+    GUI-driven backups using pg_dump, pg_dumpall, and pg_restore with full option control.
+  </Card>
+  <Card title="ERD Tool" icon="diagram-project" href="/using/erd-tool">
+    Visualize your database schema as an entity-relationship diagram and generate SQL DDL.
+  </Card>
+  <Card title="Schema Diff" icon="code-compare" href="/using/schema-diff">
+    Compare two database schemas and generate a migration script to synchronize them.
+  </Card>
+  <Card title="Cloud Deployment" icon="cloud" href="/using/cloud-deployment">
+    Provision new PostgreSQL instances on AWS RDS, Azure, Google Cloud, or EDB BigAnimal.
+  </Card>
+  <Card title="pgAgent Jobs" icon="calendar" href="/using/pgagent">
+    Schedule and automate SQL and shell script jobs with pgAgent.
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/config-reference">
+    Customize pgAdmin behavior through the config.py reference and preferences UI.
+  </Card>
+</CardGroup>
+
+## Authentication options
+
+pgAdmin supports multiple authentication methods for secure, enterprise-ready deployments.
+
+<CardGroup cols={2}>
+  <Card title="LDAP" icon="address-book" href="/getting-started/ldap">
+    Authenticate users against your organization's LDAP or Active Directory server.
+  </Card>
+  <Card title="OAuth2" icon="key" href="/getting-started/oauth2">
+    Integrate with OAuth2 providers like Google, GitHub, or Azure AD.
+  </Card>
+  <Card title="Kerberos" icon="shield" href="/getting-started/kerberos">
+    Enable single sign-on with Kerberos for domain-joined environments.
+  </Card>
+  <Card title="Multi-Factor Auth" icon="lock" href="/getting-started/mfa">
+    Add TOTP or email-based MFA for an extra layer of security.
+  </Card>
+</CardGroup>

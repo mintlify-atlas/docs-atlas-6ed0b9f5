@@ -1,0 +1,272 @@
+---
+title: "Managing tables"
+description: "Create and modify tables, define columns and constraints, manage indexes, and view or edit table data in pgAdmin 4."
+---
+
+pgAdmin 4 provides a full-featured table editor for designing tables with columns, constraints, indexes, and storage settings. You can also view and edit table data directly in the browser using the built-in data grid.
+
+## Creating a table
+
+To create a table, expand the target database and schema in the **Object Explorer**, right-click **Tables**, and select **Create > Table...**.
+
+### General tab
+
+Provide basic table metadata:
+
+- **Name** — The table name. It must be unique within the schema; no other table, sequence, index, view, foreign table, or data type in the schema can share this name.
+- **Owner** — The role that owns the table. Defaults to the role creating the table.
+- **Schema** — The schema in which the table will reside.
+- **Tablespace** — The tablespace where the table will be stored.
+- **Partitioned Table?** — Set to **Yes** to create a partitioned table (PostgreSQL 10+).
+- **Comment** — Optional notes.
+
+### Columns tab
+
+Use the **Inherited from table(s)** field to select parent tables. Inherited columns are not editable in this dialog; modify them at the parent level.
+
+Click the **Add** icon (+) to define new columns:
+
+| Field | Description |
+|---|---|
+| **Name** | The column name. |
+| **Data type** | The column data type, including array specifiers. |
+| **Length/Precision** | Maximum number of significant digits (numeric) or characters (text). |
+| **Scale** | Number of digits to the right of the decimal point. |
+| **Not NULL?** | Set to **Yes** to require a value in this column. |
+| **Primary key?** | Set to **Yes** to mark this column as the primary key. |
+
+### Constraints tab
+
+The **Constraints** tab lets you define table-level and column-level constraints. Select the appropriate sub-tab:
+
+<AccordionGroup>
+  <Accordion title="Primary key">
+    Provides a unique identifier for each row. In the **Definition** tab:
+
+    - **Columns** — Select one or more columns. The primary key must differ from any unique constraint on the same table.
+    - **Tablespace** — The tablespace for the primary key index.
+    - **Fill Factor** — A percentage between 10 and 100 indicating how full each index page should be. Default is 100.
+    - **Deferrable?** — Whether the constraint timing can be deferred to the end of the statement.
+    - **Deferred?** — Whether the constraint is deferred by default.
+  </Accordion>
+  <Accordion title="Foreign key">
+    Maintains referential integrity between two tables. In the **Definition** tab:
+
+    - **Deferrable? / Deferred?** — Controls constraint timing.
+    - **Match type** — **Full** requires all columns of a multicolumn key to be null if any column is null. **Simple** allows a single column to be null.
+    - **Validated** — Instructs the server to validate existing data against the constraint when saving.
+    - **Auto FK Index** — Automatically creates a covering index for the foreign key.
+
+    In the **Columns** tab, map each **Local column** to a **References** table and a **Referencing** column.
+
+    In the **Action** tab, specify what happens on update or delete:
+
+    | Action | Behavior |
+    |---|---|
+    | NO ACTION | Raises an error if referencing rows exist. This is the default. |
+    | RESTRICT | Same as NO ACTION but not deferrable. |
+    | CASCADE | Deletes or updates referencing rows automatically. |
+    | SET NULL | Sets referencing columns to null. |
+    | SET DEFAULT | Sets referencing columns to their default values. |
+  </Accordion>
+  <Accordion title="Check constraint">
+    Requires data to satisfy an expression before insertion or modification. In the **Definition** tab:
+
+    - **Check** — The expression a row must satisfy (required).
+    - **No Inherit?** — Set to **Yes** to prevent child tables from inheriting this constraint.
+    - **Don't validate?** — Set to **No** to validate existing data immediately.
+  </Accordion>
+  <Accordion title="Unique constraint">
+    Ensures the data in a column or group of columns is unique across all rows. In the **Definition** tab, select the **Columns**, set a **Tablespace**, and configure the **Fill Factor**, **Deferrable?**, and **Deferred?** options.
+  </Accordion>
+  <Accordion title="Exclusion constraint">
+    Guarantees that for any two rows, the specified operator comparison on the specified column or expression returns false or null. In the **Definition** tab:
+
+    - **Tablespace** — Tablespace for the index backing the exclusion constraint.
+    - **Access method** — Index type: `gist` (default), `spgist`, `btree`, or `hash`.
+    - **Fill Factor** — Index fill percentage between 10 and 100.
+    - **Deferrable? / Deferred?** — Controls constraint timing.
+    - **Constraint** — A condition rows must satisfy to be included.
+
+    In the **Columns** tab, select each column, its **Operator class**, sort order (**DESC**), null order, and the comparison **Operator**.
+  </Accordion>
+</AccordionGroup>
+
+### Advanced tab
+
+Configure additional storage and behavior settings:
+
+- **RLS Policy?** — Enable Row Level Security.
+- **Force RLS Policy?** — Force the policy on the table owner.
+- **Of type** — Copy the table structure from a composite type. The table is dropped if the type is dropped with `DROP TYPE ... CASCADE`.
+- **Access Method** — The table access method (PostgreSQL 12+).
+- **Fill Factor** — A percentage between 10 and 100 for table packing.
+- **Toast tuple target** — Minimum value of 128 bytes (PostgreSQL 11+).
+- **Parallel workers** — Number of workers for parallel scans (PostgreSQL 9.6+).
+- **Has OIDs?** — Assign system object identifiers to each row.
+- **Unlogged?** — Disable write-ahead log for the table. Indexes on unlogged tables are also unlogged.
+
+Use the **Like** box to copy the structure of an existing table. Options control which attributes are copied: default values, constraints, indexes, storage settings, comments, compression (PostgreSQL 14+), generated expressions (PostgreSQL 12+), identity specifications, and extended statistics.
+
+### Partition tab
+
+Available on PostgreSQL 10 and above. Select a **Partition Type** — Range, List, or Hash (Hash requires PostgreSQL 11+) — and define **Partition Keys** by column or expression. Use the **Partitions** panel to create or attach partitions.
+
+### Parameter tab
+
+Use the nested **Table** and **Toast Table** tabs to customize autovacuum thresholds. Enable **Custom auto-vacuum?** to activate per-table VACUUM and ANALYZE settings.
+
+### Security tab
+
+Use the **Privileges** panel to grant table-level privileges to roles. Use the **Security Labels** panel to attach security labels.
+
+---
+
+## Managing indexes
+
+Indexes improve query performance on large tables. To create an index, right-click the **Indexes** node under a table and select **Create > Index...**.
+
+### Index types
+
+Use the **Access Method** field in the **Definition** tab to select the index type:
+
+| Type | Use case |
+|---|---|
+| `btree` | Equality and range queries on sortable data. This is the default. |
+| `hash` | Simple equality comparisons. |
+| `gist` | Two-dimensional geometric data and nearest-neighbor searches. |
+| `gin` | Values with more than one key, such as array elements or full-text search tokens. |
+| `spgist` | Non-balanced data structures with space-partitioned indexing. |
+| `brin` | Minimum and maximum value ranges over physically ordered data. |
+
+### Definition tab options
+
+- **Depends on extensions** — If set, dropping the extension automatically drops the index.
+- **Only Table?** — Create the index on the parent table only, without recursing to partitions (for partitioned tables).
+- **Unique?** — Check for duplicate values at creation and on data changes.
+- **NULLs not distinct?** — Treat null values as not distinct (PostgreSQL 15+).
+- **Clustered?** — Cluster the table on this index.
+- **Concurrent build?** — Build the index without locking out concurrent writes.
+- **Constraint** — A partial index expression to limit index entries to rows satisfying the condition.
+
+### With tab options
+
+- **Fill Factor** — How full each index page should be.
+- **Gin pending list limit** — Maximum size of a GIN index's pending list in kilobytes.
+- **Pages per range** — Number of table blocks per block range entry for BRIN indexes.
+- **Buffering** — Whether buffering build technique is used. Default is Auto.
+- **Deduplicate items?** — Controls B-tree deduplication (PostgreSQL 13+, default Yes).
+- **Fast update?** — Controls fast update technique for GIN indexes (default Yes).
+- **Autosummarize** — Queues summarization for BRIN indexes on new page ranges (default No).
+
+### Columns tab
+
+Select columns or enter expressions for the index. For each entry you can specify:
+
+- **Operator class** — The type of action performed on the column.
+- **Sort order** — `ASC` (default) or `DESC`.
+- **Nulls** — Whether nulls sort `First` or `Last`.
+- **Collation** — Collation to apply to the indexed column.
+
+Use the **Include columns** field to add non-key columns to the index with `INCLUDE` (PostgreSQL 11+).
+
+---
+
+## Viewing and editing data
+
+To view or edit the contents of a table or view, right-click it in the **Object Explorer** and select **View/Edit Data**.
+
+<Note>
+  To modify data, each row must be uniquely identifiable. If the table has no primary key and no OID, the data is displayed as read-only. Views cannot be edited; updatable views using rules are not supported.
+</Note>
+
+The editor opens two panels:
+
+- **Upper panel** — Shows the SQL query used to select the displayed rows.
+- **Lower panel (Data Grid)** — Displays the retrieved data.
+
+The top row of the data grid shows the column name, data type, and character limit for each column. Primary key columns are marked with `[PK]`.
+
+### Editing cell values
+
+- **Numeric values** — Double-click the cell to select and edit it inline.
+- **Non-numeric values** — Double-click to open an edit bubble. Click **Ok** to apply the change or **Cancel** to discard it.
+- **Newline character** — Press `Ctrl+Enter` or `Shift+Enter` inside an edit bubble.
+- **NULL value** — Leave the field empty. The server writes `NULL` for new rows or existing rows you save.
+- **Empty string** — Enter `''` (two single quotes). To store a string containing two single quotes, escape them as `\'\'`.
+
+### Adding and deleting rows
+
+- **Add a row** — Enter data in the last (unnumbered) empty row. The row is assigned a number once you save.
+- **Delete a row** — Press the **Delete** toolbar button and confirm in the popup.
+- **Save changes** — Click the **Save Data** toolbar button to commit all pending changes to the server.
+
+### JSON data editor
+
+Double-clicking a `JSON` or `JSONB` cell opens a built-in JSON editor with four modes:
+
+| Mode | Description |
+|---|---|
+| **Code** | Format, compact, and repair JSON text. |
+| **Tree** | Change, add, move, remove, and duplicate fields and values. |
+| **Form** | Edit values only while keeping the data structure unchanged. |
+| **Preview** | Check data before saving and inspect the data size. |
+
+### PostGIS geometry viewer
+
+If PostGIS is installed, select one or more rows that contain geometry data and click **View Geometry** to render the data on a map.
+
+<Note>
+  The Geometry Viewer supports 2D and 3DM geometries in EWKB format, including Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon, and GeometryCollection. It renders no more than 100,000 geometries totaling up to 20 MB. An internet connection is required.
+</Note>
+
+### Filtering and sorting rows
+
+Click the **Sort/Filter** button in the toolbar to open the Sort/Filter options dialog:
+
+- **SQL Filter** — Enter a SQL expression that will be added to the `WHERE` clause. For example: `id > 25 AND created > '2018-01-01'`
+- **Data Sorting** — Add one or more columns, each with a sort **Order** (`ASC`/`DESC`) and a **NULLs** order.
+
+You can also access the **Data Filter** dialog by clicking the **Filtered Rows** toolbar button on the **Browser** panel, or by selecting **View/Edit Data > Filtered Rows** from the context menu. This dialog lets you enter a SQL filter expression to limit the rows displayed in the data grid.
+
+<Tip>
+  A View/Edit Data tab can be promoted to a full Query Tool tab by editing the query. This conversion is one-way — once promoted, filter and sort options are no longer available.
+</Tip>
+
+---
+
+## Importing and exporting data
+
+Use the **Import/Export Data** dialog to copy data between a table and a file. Right-click the table in the **Object Explorer** and select **Import/Export Data...**.
+
+<Note>
+  Import/Export Data uses PostgreSQL's `COPY` command and works with CSV, text, and binary files. This is separate from `pg_dump` backups — it transfers raw table data, not schema definitions.
+</Note>
+
+### General tab
+
+- **Import/Export** — Switch between import and export mode.
+- **Filename** — Path to the source or target file. Click the ellipsis to browse.
+- **Format** — `csv`, `text`, or `binary`.
+- **Encoding** — Character encoding for the file.
+- **On Error** — How to handle conversion errors: `stop` (fail the command) or `ignore` (discard the row and continue). Available on PostgreSQL/EDB 17+.
+- **Log Verbosity** — Amount of messages emitted by `COPY`: `default` or `verbose`. Used with the `ignore` error action. Available on PostgreSQL/EDB 17+.
+
+### Options tab
+
+- **Header** — Include the column names as the first row of the file.
+- **Freeze** — Copy data with rows already frozen, as if `VACUUM FREEZE` had been run.
+- **Delimiter** — Column separator for export (colon, semicolon, vertical bar, or tab).
+- **Quote** — Quoting character for string values (single or double quote).
+- **Escape** — Character placed before a data character that matches the quote value.
+- **NULL String** — String representation for null values.
+- **Default String** — String representation for default values. When encountered during import, the column's default value is used (PostgreSQL/EDB 16+).
+
+### Columns tab
+
+- **Columns to export/import** — Select the subset of columns to include.
+- **Force Quote columns** — Force quoting for all non-NULL values in the selected columns (export only).
+- **NOT NULL columns** — Skip NULL checking for these columns (import only).
+- **NULL columns** — Match these columns' values against the null string even if quoted (import only).
+
+Click **OK** to start the import or export. pgAdmin runs the operation in the background and displays a notification when it completes. Click **View Processes** to monitor progress in the Process Watcher.

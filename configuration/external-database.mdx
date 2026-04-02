@@ -1,0 +1,125 @@
+---
+title: 'External database'
+description: 'Configure pgAdmin to store user settings in an external PostgreSQL database instead of SQLite.'
+---
+
+By default, pgAdmin stores user settings — including preferences, user accounts, auto-discovered servers, and more — in a local SQLite database file.
+
+SQLite is a file-based database with two key limitations for production and containerized deployments:
+
+- **No high availability.** SQLite has no built-in HA support and does not tolerate concurrent writes well.
+- **Not suitable for shared state.** In environments such as Kubernetes where multiple pgAdmin instances run in parallel, they cannot share a single SQLite file.
+
+pgAdmin supports using an external database backend via the `CONFIG_DATABASE_URI` setting. When configured, all user settings and accounts are stored in the external database instead of the local SQLite file.
+
+<Note>
+  Create the external database (and optionally, the schema) in advance before starting pgAdmin. pgAdmin will create the required tables automatically, but the database itself must already exist.
+</Note>
+
+## Using SQLite (default)
+
+SQLite is used when `CONFIG_DATABASE_URI` is set to an empty string. This is the default and requires no additional configuration.
+
+```python config_local.py
+CONFIG_DATABASE_URI = ''
+```
+
+## Using an external database
+
+Set `CONFIG_DATABASE_URI` to a SQLAlchemy-compatible connection string using the format:
+
+```
+dialect+driver://username:password@host:port/database
+```
+
+### PostgreSQL connection strings
+
+<Tabs>
+  <Tab title="Basic">
+    ```bash
+    postgresql://username:password@host:port/database
+    ```
+
+    Example:
+
+    ```python config_local.py
+    CONFIG_DATABASE_URI = 'postgresql://pgadmin:secret@db.example.com:5432/pgadmin_config'
+    ```
+  </Tab>
+  <Tab title="With schema">
+    Use a specific schema (recommended — create the schema in advance):
+
+    ```bash
+    postgresql://username:password@host:port/database?options=-csearch_path=<schema_name>
+    ```
+
+    Example:
+
+    ```python config_local.py
+    CONFIG_DATABASE_URI = 'postgresql://pgadmin:secret@db.example.com:5432/pgadmin_config?options=-csearch_path=pgadmin'
+    ```
+  </Tab>
+  <Tab title="Using pgpass">
+    Use the default `pgpass` file for the service account (no password in the URI):
+
+    ```bash
+    postgresql://username@host:port?options=-csearch_path=<schema_name>
+    ```
+
+    Specifying a custom `pgpass` file path:
+
+    ```bash
+    postgresql://username@host:port?passfile=<path_to_pgpass_file>&options=-csearch_path=<schema_name>
+    ```
+  </Tab>
+</Tabs>
+
+## Connection pool settings
+
+When using an external database, pgAdmin maintains a connection pool. You can tune the pool size in `config_local.py`:
+
+<AccordionGroup>
+  <Accordion title="CONFIG_DATABASE_CONNECTION_POOL_SIZE">
+    The maximum number of connections to keep open in the pool. Set to `0` to remove the limit.
+
+    ```python config_local.py
+    CONFIG_DATABASE_CONNECTION_POOL_SIZE = 5
+    ```
+
+    **Default:** `5`
+  </Accordion>
+
+  <Accordion title="CONFIG_DATABASE_CONNECTION_MAX_OVERFLOW">
+    The number of additional connections allowed beyond `CONFIG_DATABASE_CONNECTION_POOL_SIZE`. These overflow connections are closed after use rather than returned to the pool.
+
+    ```python config_local.py
+    CONFIG_DATABASE_CONNECTION_MAX_OVERFLOW = 100
+    ```
+
+    **Default:** `100`
+  </Accordion>
+</AccordionGroup>
+
+## Example: Kubernetes deployment with PostgreSQL
+
+The following example shows a complete `config_local.py` for a Kubernetes deployment that uses a shared PostgreSQL database for pgAdmin's configuration:
+
+```python config_local.py
+SERVER_MODE = True
+
+# Store pgAdmin configuration in PostgreSQL
+# This allows multiple pods to share the same user accounts and settings
+CONFIG_DATABASE_URI = 'postgresql://pgadmin:secret@postgres-service:5432/pgadmin_config?options=-csearch_path=pgadmin'
+
+# Tune the connection pool for multiple replicas
+CONFIG_DATABASE_CONNECTION_POOL_SIZE = 10
+CONFIG_DATABASE_CONNECTION_MAX_OVERFLOW = 20
+
+# Disable IP-based cookie protection — required when behind a load balancer
+# because the client IP seen by pgAdmin may change between requests
+ENHANCED_COOKIE_PROTECTION = False
+```
+
+<Tip>
+  When running multiple pgAdmin pods behind a load balancer, also set `ENHANCED_COOKIE_PROTECTION = False`. With enhanced cookie protection enabled, a session cookie is tied to the IP address that originally created it — which breaks when requests are routed to different pods.
+</Tip>

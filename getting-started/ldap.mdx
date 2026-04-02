@@ -1,0 +1,191 @@
+---
+title: "LDAP authentication"
+description: "Configure pgAdmin to authenticate users against an LDAP or Active Directory server."
+---
+
+pgAdmin supports LDAP authentication from version 4.21 onwards. When LDAP is enabled, users can log in using their LDAP credentials instead of a pgAdmin-managed password. LDAP passwords are never stored in the pgAdmin database.
+
+<Note>
+LDAP authentication is available in server mode only.
+</Note>
+
+## How to enable LDAP
+
+Add the LDAP settings to `config_local.py` or `config_system.py` on the server where pgAdmin is installed. Copy the relevant parameters from `config.py` and modify them for your environment.
+
+### Step 1: Add LDAP to the authentication sources
+
+```python config_local.py
+# Use LDAP only:
+AUTHENTICATION_SOURCES = ['ldap']
+
+# Try LDAP first, fall back to internal pgAdmin accounts:
+AUTHENTICATION_SOURCES = ['ldap', 'internal']
+
+# Try internal accounts first, fall back to LDAP:
+AUTHENTICATION_SOURCES = ['internal', 'ldap']
+```
+
+### Step 2: Set the LDAP server and username attribute
+
+```python config_local.py
+# LDAP server URI. Use ldaps:// for TLS on port 636.
+LDAP_SERVER_URI = 'ldap://172.16.209.35:389'
+
+# The LDAP attribute that contains usernames.
+# OpenLDAP typically uses 'uid'; Active Directory uses 'sAMAccountName'.
+LDAP_USERNAME_ATTRIBUTE = 'uid'
+
+# Automatically create a pgAdmin account for new LDAP users on first login.
+LDAP_AUTO_CREATE_USER = True
+
+# Connection timeout in seconds.
+LDAP_CONNECTION_TIMEOUT = 10
+```
+
+### Step 3: Choose a bind method
+
+There are three ways to bind to an LDAP server. Choose the one that matches your directory setup.
+
+<AccordionGroup>
+  <Accordion title="Bind as pgAdmin user">
+    pgAdmin constructs a DN for the user directly from the credentials entered at login. No dedicated service account is needed.
+
+    ```python config_local.py
+    # Base DN to search for users.
+    # Active Directory example: CN=Users,dc=example,dc=com
+    # OpenLDAP example:         dc=example,dc=com
+    LDAP_BASE_DN = 'dc=example,dc=com'
+
+    # Format string for building the bind DN.
+    # Default uses LDAP_USERNAME_ATTRIBUTE, LDAP_USERNAME, and LDAP_BASE_DN.
+    LDAP_BIND_FORMAT = '{LDAP_USERNAME_ATTRIBUTE}={LDAP_USERNAME},{LDAP_BASE_DN}'
+
+    # Example overrides:
+    # LDAP_BIND_FORMAT = 'myldapuser@sales.example.com'
+    # LDAP_BIND_FORMAT = 'NET\\myldapuser'
+    ```
+  </Accordion>
+  <Accordion title="Anonymous bind">
+    pgAdmin connects to the LDAP server anonymously, then verifies the user's credentials using the username and password entered at the login screen.
+
+    ```python config_local.py
+    LDAP_ANONYMOUS_BIND = True
+    ```
+  </Accordion>
+  <Accordion title="Dedicated user bind">
+    pgAdmin connects using a dedicated service account, then authenticates the login user against the directory.
+
+    ```python config_local.py
+    # DN of the service account used to connect.
+    LDAP_BIND_USER = 'cn=pgadmin-svc,dc=example,dc=com'
+
+    # Password for the service account.
+    LDAP_BIND_PASSWORD = 'service-account-password'
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Search configuration
+
+After binding, pgAdmin searches the directory to locate the user. Configure the search parameters to match your directory layout.
+
+```python config_local.py
+# DN under which pgAdmin will search for users.
+# Limit the search to a specific OU:
+LDAP_SEARCH_BASE_DN = 'ou=sales,dc=example,dc=com'
+
+# Filter to apply during the user search.
+# OpenLDAP:       '(cn=*)'
+# Active Directory: '(objectClass=user)'
+LDAP_SEARCH_FILTER = '(objectclass=*)'
+
+# Scope of the search: BASE, LEVEL, or SUBTREE.
+LDAP_SEARCH_SCOPE = 'SUBTREE'
+
+# Whether DN comparisons are case-sensitive.
+LDAP_DN_CASE_SENSITIVE = False
+```
+
+<Tip>
+If you want to restrict access to a specific group, use `LDAP_SEARCH_BASE_DN` to point to that group's OU, or use `LDAP_SEARCH_FILTER` with an objectClass attribute. For example, `LDAP_SEARCH_FILTER = '(objectclass=HR)'` limits authentication to users with the HR objectClass.
+</Tip>
+
+## TLS / secure connections
+
+To use TLS, either use `ldaps://` in `LDAP_SERVER_URI` or enable STARTTLS:
+
+```python config_local.py
+# Use STARTTLS to upgrade an ldap:// connection to TLS.
+# Ignored if the URI uses ldaps://.
+LDAP_USE_STARTTLS = True
+
+# Paths to TLS certificates (required when using ldaps:// or STARTTLS).
+LDAP_CA_CERT_FILE  = '/path/to/ca.crt'
+LDAP_CERT_FILE     = '/path/to/server.crt'
+LDAP_KEY_FILE      = '/path/to/server.key'
+
+# Set to False to disable certificate validation (not recommended for production).
+LDAP_CERT_VALIDATE = True
+```
+
+<Warning>
+`LDAP_CERT_VALIDATE = False` disables TLS certificate verification and should not be used in production environments.
+</Warning>
+
+## Complete example: Active Directory
+
+```python config_local.py
+AUTHENTICATION_SOURCES = ['ldap', 'internal']
+
+LDAP_AUTO_CREATE_USER   = True
+LDAP_CONNECTION_TIMEOUT = 10
+LDAP_SERVER_URI         = 'ldaps://ad.example.com:636'
+LDAP_USERNAME_ATTRIBUTE = 'sAMAccountName'
+
+# Dedicated service account bind
+LDAP_BIND_USER          = 'cn=pgadmin-svc,cn=Users,dc=example,dc=com'
+LDAP_BIND_PASSWORD      = 'service-account-password'
+
+LDAP_SEARCH_BASE_DN     = 'cn=Users,dc=example,dc=com'
+LDAP_SEARCH_FILTER      = '(objectClass=user)'
+LDAP_SEARCH_SCOPE       = 'SUBTREE'
+LDAP_DN_CASE_SENSITIVE  = False
+
+LDAP_CA_CERT_FILE       = '/etc/ssl/certs/ad-ca.crt'
+LDAP_CERT_VALIDATE      = True
+```
+
+## Complete example: OpenLDAP
+
+```python config_local.py
+AUTHENTICATION_SOURCES = ['ldap']
+
+LDAP_AUTO_CREATE_USER   = True
+LDAP_CONNECTION_TIMEOUT = 10
+LDAP_SERVER_URI         = 'ldap://ldap.example.com:389'
+LDAP_USERNAME_ATTRIBUTE = 'uid'
+
+# Bind as pgAdmin user
+LDAP_BASE_DN            = 'dc=example,dc=com'
+LDAP_BIND_FORMAT        = '{LDAP_USERNAME_ATTRIBUTE}={LDAP_USERNAME},{LDAP_BASE_DN}'
+
+LDAP_SEARCH_BASE_DN     = 'ou=people,dc=example,dc=com'
+LDAP_SEARCH_FILTER      = '(objectclass=posixAccount)'
+LDAP_SEARCH_SCOPE       = 'SUBTREE'
+```
+
+## Logging in with LDAP
+
+After LDAP is configured and pgAdmin is restarted:
+
+1. Go to the pgAdmin login page.
+2. Enter your LDAP username in the **Email Address/Username** field.
+3. Enter your LDAP password in the **Password** field.
+4. Click **Login**.
+
+<Note>
+LDAP passwords cannot be recovered through pgAdmin's password recovery page. If you forget your LDAP password, contact your LDAP administrator.
+</Note>
+
+If `LDAP_AUTO_CREATE_USER` is `True`, pgAdmin creates a local account for you automatically on first login. If it is `False`, an administrator must create your pgAdmin account manually before you can log in.

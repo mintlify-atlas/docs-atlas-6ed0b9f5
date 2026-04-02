@@ -1,0 +1,177 @@
+---
+title: "Object browser"
+description: "How to navigate the pgAdmin 4 Object Explorer tree, use context menus, search for database objects, and work with the dashboard."
+---
+
+The left pane of the pgAdmin main window contains the **Object Explorer**, a tree control that provides access to all the objects that reside on your registered servers.
+
+## Tree structure
+
+The Object Explorer displays a hierarchical view of your database objects. Expand nodes by clicking the plus sign (`+`) to the left of a node, and collapse them by clicking the minus sign (`-`).
+
+A typical hierarchy looks like this:
+
+```
+Servers
+└── Server Group
+    └── Server
+        └── Databases
+            └── Database
+                ├── Schemas
+                │   └── Schema
+                │       ├── Tables
+                │       │   └── Table
+                │       │       ├── Columns
+                │       │       ├── Constraints
+                │       │       ├── Indexes
+                │       │       └── Triggers
+                │       ├── Views
+                │       ├── Functions
+                │       ├── Procedures
+                │       └── Sequences
+                ├── Extensions
+                ├── Foreign Data Wrappers
+                └── Catalogs
+```
+
+## Navigating the tree
+
+- Click **+** to expand a node and reveal its children.
+- Click **-** to collapse a node.
+- Click a node to select it and display its details in the tabbed browser on the right.
+- Press `F5` to refresh the Object Explorer.
+
+You can also **drag and drop** objects from the tree into the Query Tool. The object name is pasted as fully qualified text (including schema). Double quotes are added where required. For functions and procedures, the name is pasted along with all parameter names.
+
+## Context menus
+
+Right-click any node in the Object Explorer to open a context-sensitive menu. The options shown depend on the type of object selected.
+
+### General context menu options
+
+| Option | Action |
+|--------|--------|
+| **Add named restore point** | Create a named restore point on the server. |
+| **Backup...** | Open the Backup dialog to back up database objects. |
+| **Backup Globals...** | Open the Backup Globals dialog to back up cluster objects. |
+| **Backup Server...** | Open the Backup Server dialog to back up an entire server. |
+| **Connect Server...** | Open the Connect to Server dialog to establish a connection. |
+| **Create** | Open a context-sensitive Create dialog to create a new object. |
+| **CREATE Script** | Open the Query tool to view or edit the CREATE script. |
+| **Debugging** | Open the Debugger tool or set a breakpoint to pause script execution. |
+| **Drop** | Drop the currently selected object. |
+| **Drop (Cascade)** | Drop the selected object and all dependent objects. |
+| **Drop (Force)** | Drop the currently selected database with the force option. |
+| **Disconnect Database...** | Terminate a database connection. |
+| **Disconnect from server** | Disconnect from the currently selected server. |
+| **Grant Wizard** | Open the Grant Wizard to manage privileges. |
+| **Maintenance...** | Run VACUUM, ANALYZE, REINDEX, or CLUSTER operations. |
+| **Properties...** | Review or modify the selected object's properties. |
+| **Refresh...** | Refresh the selected object. |
+| **Reload Configuration...** | Update server configuration files without restarting. |
+| **Restore...** | Open the Restore dialog to restore database files from a backup. |
+| **View Data** | View the data stored in a selected table using the Query Tool's Data Output tab. |
+
+### Table-specific context menu options
+
+When right-clicking a **Table** node or a nested table node, additional options are available:
+
+| Option | Action |
+|--------|--------|
+| **Import/Export Data...** | Open the Import/Export dialog to import or export table data. |
+| **Reset Statistics** | Reset statistics for the selected table. |
+| **Scripts** | Open the Query tool to view or edit a script (CREATE, INSERT, UPDATE, DELETE, SELECT). |
+| **Truncate** | Remove all rows from the table. |
+| **Truncate Cascade** | Remove all rows from the table and its child tables. |
+| **View First 100 Rows** | Open a data grid showing the first 100 rows of the table. |
+| **View Last 100 Rows** | Open a data grid showing the last 100 rows of the table. |
+| **View All Rows** | Open a data grid showing all rows of the table. |
+| **View Filtered Rows...** | Open the Data Filter popup to apply a filter before viewing data. |
+
+## Search objects
+
+The Search Objects dialog lets you find almost any kind of object in a database by name.
+
+**To open Search Objects:**
+- Right-click a database or any of its child nodes and select **Search objects**.
+- Use the keyboard shortcut `Alt + Shift + S`.
+- Click the **Search objects** button in the toolbar.
+- Use **Tools > Search Objects...** from the menu bar.
+
+**How search works:**
+- The minimum pattern length is 3 characters.
+- Search is case-insensitive.
+- The search finds all objects whose name contains the pattern.
+- Supported pattern examples: `abc`, `%ab%`, `ab%c`, `%%%`.
+
+**Results:**
+- Results display the object name, object type, and the object path in the Object Explorer.
+- Double-click a result row to select and navigate to that object in the Object Explorer.
+- If a result is grayed out, the object type is not enabled in Preferences and cannot be selected by double-clicking.
+- For functions and procedures, click the ellipsis appended to the name to view their arguments.
+
+**Filtering by object type:**
+- Use the object type drop-down to restrict search results to a specific type.
+- Object types not supported by the connected server, or not enabled in Preferences, do not appear in the drop-down.
+
+## Dashboard tab
+
+When you select a server or database node in the Object Explorer, the **Dashboard** tab in the right pane provides a real-time view of system activity and statistics.
+
+<AccordionGroup>
+  <Accordion title="Activity">
+    The Activity sub-tab displays live graphs for the selected server or database:
+
+    - **Server sessions / Database sessions** — Interactions with the server or database over time.
+    - **Transactions per second** — Commits, rollbacks, and total transactions per second.
+    - **Tuples in** — Tuples inserted, updated, and deleted.
+    - **Tuples out** — Tuples fetched and returned.
+    - **Block I/O** — Blocks read from the filesystem or fetched from the buffer cache.
+  </Accordion>
+
+  <Accordion title="Stat (sessions, locks, prepared transactions)">
+    The Stat sub-tab shows context-sensitive tables for sessions, locks, and prepared transactions.
+
+    Use the controls above the tables to:
+    - Click **Refresh** to update the displayed information.
+    - Select **Active sessions only** to filter to active sessions.
+    - Enter a value in the **Search** box to filter by process ID, session state (such as `idle`), or other criteria.
+
+    In the **Sessions** table, you can control session state:
+    - **Terminate** icon — Stop a session and remove it from the table. You will be prompted to confirm.
+    - **Cancel** icon — Cancel an active query without closing the session. The session's State column changes from **Active** to **Idle**.
+    - **Details** icon — Open a details tab showing information about the selected session.
+  </Accordion>
+
+  <Accordion title="Configuration">
+    The Configuration sub-tab displays the current server configuration details.
+  </Accordion>
+
+  <Accordion title="Logs">
+    The Logs sub-tab displays server log output.
+
+    - Use the **Log Format** switch to choose **Text/Plain**, **JSON**, or **CSV** (available formats depend on `postgresql.conf` settings).
+    - Enable **Logs in tabular format?** to view logs as a structured table.
+  </Accordion>
+
+  <Accordion title="System Statistics">
+    The System Statistics sub-tab provides hardware and OS-level metrics:
+
+    - **Summary** — OS information, CPU information, and a Process & Handle Count graph.
+    - **CPU** — CPU usage percentage (user, niced, kernel, idle), load average over 1/5/10/15 minute intervals, and per-process CPU usage.
+    - **Memory** — Total, free, and used memory and swap memory over time (in GB), and per-process memory usage.
+    - **Storage** — Disk information (filesystem type, mount point, total, used, and free space), swap memory, and I/O statistics per block device including I/O operations count, data transfer rate, and time spent in I/O operations.
+  </Accordion>
+</AccordionGroup>
+
+## Keyboard shortcuts for the Object Explorer
+
+| Shortcut (Windows/Linux) | Shortcut (Mac) | Function |
+|--------------------------|----------------|----------|
+| `F5` | `F5` | Refresh the Object Explorer |
+| `Shift + Alt + b` | `Shift + Option + b` | Focus the Object Explorer |
+| `Shift + Alt + n` | `Shift + Option + n` | Create a new object |
+| `Shift + Alt + d` | `Shift + Option + d` | Delete the selected object |
+| `Shift + Alt + e` | `Shift + Option + e` | Edit the selected object's properties |
+| `Shift + Alt + s` | `Shift + Option + s` | Open Search Objects |
+| `Shift + Ctrl + f` | `Shift + Ctrl + f` | Quick Search (menu bar) |

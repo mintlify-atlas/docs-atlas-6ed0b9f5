@@ -1,0 +1,113 @@
+---
+title: 'Contributing to pgAdmin'
+description: 'How to get involved in pgAdmin development — from discussing ideas on the mailing list to submitting pull requests.'
+---
+
+pgAdmin is an open-source project and welcomes contributions from the community. Whether you want to fix a bug, propose a new feature, improve documentation, or contribute a translation, this section explains how to get involved.
+
+## Before you start
+
+Contact the developers on the pgAdmin mailing list at **pgadmin-hackers@postgresql.org** before starting any significant work. Discussing your plans first ensures that:
+
+- Others know what you are working on and can avoid duplicating the effort.
+- For large changes, the community has a chance to review and refine the idea before you invest time in an implementation that may later be rejected.
+
+## Source code and repository
+
+The pgAdmin 4 source code is hosted on GitHub at [https://github.com/pgadmin-org/pgadmin4](https://github.com/pgadmin-org/pgadmin4).
+
+Always develop against a checkout of the repository rather than a release tarball. This ensures you are working with the latest code on the branch and makes it straightforward to generate correct pull requests.
+
+## Code overview
+
+pgAdmin 4 is a Python web application built on Flask for the backend and React with MaterialUI on the frontend. A desktop runtime is also included, built with Electron.
+
+| Component | Location | Technology |
+|---|---|---|
+| Desktop runtime | `/runtime` | Electron |
+| Web application | `/web` | Flask (Python) + React |
+| Core application | `/web/pgadmin` | Python package |
+| Configuration | `/web/config.py` | Python |
+| Entry point | `/web/pgAdmin4.py` | Python |
+
+Functionality is organized into **modules** — Python packages that implement `PgAdminModule` (a Flask Blueprint subclass) and register themselves with the application. Each module may provide its own templates, static files, menu items, stylesheets, and REST API endpoints.
+
+## Submitting a pull request
+
+<Steps>
+  <Step title="Fork the repository">
+    Visit the [pgAdmin 4 repository on GitHub](https://github.com/pgadmin-org/pgadmin4) and click **Fork** to create your own development copy.
+  </Step>
+
+  <Step title="Clone your fork">
+    ```bash
+    git clone https://github.com/<your-github-username>/pgadmin4.git
+    ```
+  </Step>
+
+  <Step title="Develop and test your change">
+    Make your changes in your local development environment. Test thoroughly — all code must have unit test coverage, and API and feature test coverage where appropriate.
+  </Step>
+
+  <Step title="Review your changes">
+    Check your code against the [coding standards](/contributing/coding-standards) and review it against the code review checklist to reduce the chance of your pull request being rejected.
+  </Step>
+
+  <Step title="Commit your change">
+    Write a clear commit message with a one-line summary at the top. Add further paragraphs after a blank line if the change needs more explanation.
+
+    Each pull request must represent a **single bug fix or feature as a single commit**. Squash multiple commits into one before submitting if necessary.
+  </Step>
+
+  <Step title="Push to your fork">
+    ```bash
+    git push origin your-branch-name
+    ```
+  </Step>
+
+  <Step title="Open a pull request">
+    In GitHub, create a new pull request targeting the `pgadmin-org/pgadmin4` `master` branch.
+  </Step>
+</Steps>
+
+<Note>
+  For complex changes, use a feature branch in your fork and open the pull request from that branch.
+</Note>
+
+## Code review
+
+After you submit a pull request, one or more members of the development team will review it. The outcome will be one of:
+
+- **Accepted** and merged.
+- **Returned with requested changes** — you will need to address the feedback and update the pull request.
+- **Rejected** — this is rare and is why discussing your plans on the mailing list before investing significant time is strongly recommended.
+
+The code review process checks:
+
+- Code follows the pgAdmin [coding standards](/contributing/coding-standards).
+- Adequate unit test and feature test coverage.
+- Copyright headers are correct — start year is always 2013, end year is the current year.
+- PyDoc comments are included for functions, classes, and modules.
+- Generated SQL uses consistent 4-space indentation with no leading or trailing blank lines.
+- No code is copy-pasted without appropriate comment updates.
+- Form validation is correct and consistent with other dialogs in the application.
+- One pull request equals one feature or bug fix. Pull requests containing multiple unrelated changes are likely to be rejected.
+
+<Tip>
+  If you want to share a work-in-progress that is not ready for commit, send a link to a repository fork or a patch to **pgadmin-hackers@postgresql.org**, and clearly state that it is a WIP and describe what does and does not yet work. Do not open a pull request for work-in-progress changes.
+</Tip>
+
+## Reporting issues
+
+Use the pgAdmin issue tracker on GitHub to report bugs or request features:
+
+[https://github.com/pgadmin-org/pgadmin4/issues](https://github.com/pgadmin-org/pgadmin4/issues)
+
+When reporting a bug, include:
+
+- pgAdmin version
+- PostgreSQL server version
+- Operating system and version
+- Steps to reproduce the issue
+- Expected behavior and actual behavior
+- Any relevant log output

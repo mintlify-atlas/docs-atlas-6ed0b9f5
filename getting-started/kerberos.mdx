@@ -1,0 +1,161 @@
+---
+title: "Kerberos authentication"
+description: "Configure pgAdmin to authenticate users via Kerberos or Active Directory SPNEGO for single sign-on in domain-joined environments."
+---
+
+Kerberos authentication lets domain-joined users log in to pgAdmin without entering a separate password. pgAdmin uses the SPNEGO protocol to accept Kerberos tokens from the user's browser.
+
+<Note>
+Kerberos authentication is available in server mode only. Refer to the [MIT Kerberos documentation](https://web.mit.edu/kerberos/) for background on Kerberos concepts and server setup.
+</Note>
+
+## Prerequisites
+
+- A Kerberos server (KDC) must be configured in your environment.
+- Users on non-Windows systems must obtain a Kerberos ticket using `kinit` before accessing pgAdmin.
+- Active Directory users with Kerberos support do not need to run `kinit`.
+
+## Configuration
+
+Add the following settings to `config_local.py` or `config_system.py` on the server where pgAdmin is installed.
+
+### Step 1: Enable Kerberos in authentication sources
+
+```python config_local.py
+# Use Kerberos only:
+AUTHENTICATION_SOURCES = ['kerberos']
+
+# Try Kerberos first, fall back to internal pgAdmin accounts:
+AUTHENTICATION_SOURCES = ['kerberos', 'internal']
+```
+
+### Step 2: Set the pgAdmin hostname and keytab
+
+```python config_local.py
+# Hostname of the pgAdmin web server.
+# If not set, defaults to the 'default_server' parameter value.
+KRB_APP_HOST_NAME = 'pgadmin.example.com'
+
+# Path to the keytab file for the HTTP service principal.
+# Required if 'default_keytab_name' is not set in krb5.conf
+# and the KRB5_KTNAME environment variable is not set.
+KRB_KTNAME = '/etc/pgadmin/pgadmin.keytab'
+
+# Automatically create a pgAdmin user for new Kerberos users on first login.
+KRB_AUTO_CREATE_USER = True
+```
+
+## Keytab file setup
+
+<Steps>
+  <Step title="Generate the keytab">
+    Generate a keytab file for the HTTP service principal `HTTP/<host-name>@REALM` on your Kerberos server. The exact command depends on your KDC (MIT KDC, FreeIPA, Active Directory, etc.).
+
+    For Active Directory, use `ktpass`:
+    ```text
+    ktpass -princ HTTP/pgadmin.example.com@EXAMPLE.COM -mapuser pgadmin-svc -pass * -out pgadmin.keytab -ptype KRB5_NT_PRINCIPAL
+    ```
+  </Step>
+  <Step title="Copy the keytab to the pgAdmin server">
+    Copy the keytab file to the pgAdmin server machine. Place it in a secure location, such as `/etc/pgadmin/pgadmin.keytab`.
+  </Step>
+  <Step title="Set ownership and permissions">
+    Ensure that the operating system user running the pgAdmin web server owns the keytab file and that no other users can read it:
+
+    ```bash
+    chown pgadmin:pgadmin /etc/pgadmin/pgadmin.keytab
+    chmod 600 /etc/pgadmin/pgadmin.keytab
+    ```
+  </Step>
+  <Step title="Point pgAdmin to the keytab">
+    Set `KRB_KTNAME` in `config_local.py`, or set the `KRB5_KTNAME` environment variable, or configure `default_keytab_name` in `krb5.conf`.
+  </Step>
+</Steps>
+
+## Apache HTTPD configuration
+
+If pgAdmin runs behind an Apache HTTPD server, add these directives to the `Directory` block in your Apache virtual host configuration:
+
+```apache
+WSGIScriptReloading On
+WSGIPassAuthorization On
+```
+
+Without `WSGIPassAuthorization On`, Apache will strip the `Authorization` header and Kerberos authentication will fail.
+
+## Browser configuration
+
+Users must configure their browser to send Kerberos tokens to the pgAdmin server via SPNEGO.
+
+<AccordionGroup>
+  <Accordion title="Mozilla Firefox">
+    <Steps>
+      <Step title="Open about:config">
+        Type `about:config` in the address bar and accept the warning if prompted.
+      </Step>
+      <Step title="Find the SPNEGO setting">
+        Search for `network.negotiate-auth.trusted-uris`.
+      </Step>
+      <Step title="Add your pgAdmin hostname">
+        Double-click the preference and enter the hostname or domain of your pgAdmin server. Separate multiple entries with a comma.
+      </Step>
+      <Step title="Click OK">
+        Close the dialog. The change takes effect immediately.
+      </Step>
+    </Steps>
+  </Accordion>
+  <Accordion title="Google Chrome on Windows">
+    <Steps>
+      <Step title="Open Internet Options">
+        Open the **Control Panel** and navigate to **Internet Options**.
+      </Step>
+      <Step title="Go to the Security tab">
+        Select the **Security** tab and click the **Local Intranet** zone, then click **Sites**.
+      </Step>
+      <Step title="Enable intranet detection">
+        Ensure that **Include all local (intranet) sites not listed in other zones** and **Include all sites that bypass the proxy server** are checked.
+      </Step>
+      <Step title="Add pgAdmin to the zone">
+        Click **Advanced** and add your pgAdmin hostname (for example, `pgadmin.example.com`) to the list of websites.
+      </Step>
+      <Step title="Save">
+        Click **Close**, then **OK**.
+      </Step>
+    </Steps>
+  </Accordion>
+  <Accordion title="Google Chrome on Linux or macOS">
+    Pass the `--auth-server-whitelist` flag when launching Chrome:
+
+    ```text
+    google-chrome --auth-server-whitelist="pgadmin.example.com"
+    ```
+
+    To cover all hosts in a domain, use a wildcard:
+
+    ```text
+    google-chrome --auth-server-whitelist="*.example.com"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Connecting to PostgreSQL with Kerberos
+
+To connect a PostgreSQL server using Kerberos from pgAdmin:
+
+1. PostgreSQL must be built with GSSAPI support and configured for Kerberos authentication in `pg_hba.conf`.
+2. In the pgAdmin **Server** dialog, enable the **Kerberos authentication** flag.
+3. With Kerberos authentication enabled on the server, pgAdmin will not prompt for a PostgreSQL password and will use the Kerberos ticket instead.
+
+<Note>
+You must be logged in to pgAdmin using Kerberos authentication in order to connect to a PostgreSQL server using Kerberos.
+</Note>
+
+## Master password
+
+Kerberos users do not have a pgAdmin-managed password, so pgAdmin cannot use the login password to encrypt saved server passwords for non-Kerberos PostgreSQL servers. Enable the master password to store those passwords securely:
+
+```python config_local.py
+MASTER_PASSWORD_REQUIRED = True
+```
+
+With this setting, users are prompted to set a master password after their first Kerberos login. That password is then used as the encryption key for saved server passwords. If `MASTER_PASSWORD_REQUIRED` is `False`, server passwords cannot be saved.

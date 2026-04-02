@@ -1,0 +1,282 @@
+---
+title: 'pgAgent & job scheduling'
+description: 'Schedule and automate SQL and shell jobs in PostgreSQL using pgAgent and the EDB Job Scheduler.'
+---
+
+pgAgent is a job scheduling agent for PostgreSQL databases, capable of running multi-step batch or shell scripts and SQL tasks on complex schedules. It is distributed independently of pgAdmin — download it from the [pgAdmin website](https://www.pgadmin.org/download).
+
+Each job consists of one or more steps and one or more schedules. If two or more jobs are scheduled to execute concurrently, pgAgent executes them in parallel, each with its own thread.
+
+Each job runs according to its schedules. Each time a job or any of its schedules are altered, the next runtime is recalculated. pgAgent polls the database at least once per minute — all jobs start within one minute of their specified time. If no pgAgent instance is running at the scheduled time, the job runs as soon as pgAgent is next started.
+
+## Installing pgAgent
+
+pgAgent runs as a daemon on Unix systems and as a service on Windows systems. In most cases it runs on the database server itself.
+
+### Database setup
+
+Before using pgAdmin to manage pgAgent, create the pgAgent extension in the maintenance database registered with pgAdmin.
+
+Connect to the `postgres` database, open the Query tool from the **Tools** menu, and run:
+
+```sql
+CREATE EXTENSION pgagent;
+```
+
+This creates a number of tables and other objects in a schema called `pgagent`. The database must also have the `plpgsql` procedural language installed:
+
+```sql
+CREATE LANGUAGE plpgsql;
+```
+
+### Install on Unix
+
+<Note>
+pgAgent is available in Debian/Ubuntu (DEB) and Redhat/Fedora (RPM) packages for Linux users, as well as source code. See the [pgAdmin website](https://www.pgadmin.org/download/) for more information.
+</Note>
+
+The pgAgent daemon accepts the following command-line options:
+
+```bash
+Usage:
+  /path/to/pgagent [options] <connect-string>
+
+options:
+  -f  run in the foreground (do not detach from the terminal)
+  -t  <poll time interval in seconds (default 10)>
+  -r  <retry period after connection abort in seconds (>=10, default 30)>
+  -s  <log file (messages are logged to STDOUT if not specified)>
+  -l  <logging verbosity (ERROR=0, WARNING=1, DEBUG=2, default 0)>
+```
+
+The connection string is a standard PostgreSQL libpq connection string. For example, to run pgAgent against a server on localhost using the `postgres` database:
+
+```bash
+/path/to/pgagent hostaddr=127.0.0.1 dbname=postgres user=postgres
+```
+
+### Install on Windows
+
+<Note>
+pgAgent is available in a pre-built installer through EnterpriseDB's PostgreSQL Installers. Use the StackBuilder application to download and install it. If installed this way, the service is created automatically.
+</Note>
+
+pgAgent can install itself as a Windows service. The command syntax is:
+
+```
+pgAgent REMOVE <serviceName>
+pgAgent INSTALL <serviceName> [options] <connect-string>
+pgAgent DEBUG [options] <connect-string>
+
+options:
+  -u <user or DOMAIN\user>
+  -p <password>
+  -d <displayname>
+  -t <poll time interval in seconds (default 10)>
+  -r <retry period after connection abort in seconds (>=10, default 30)>
+  -l <logging verbosity (ERROR=0, WARNING=1, DEBUG=2, default 0)>
+```
+
+To install the service from the command line:
+
+```bash
+"C:\Program Files\pgAgent\bin\pgAgent" INSTALL pgAgent -u postgres -p secret hostaddr=127.0.0.1 dbname=postgres user=postgres
+```
+
+Start the service with `net start pgAgent` or from the **Services** control panel. Logging output appears in the Windows Application event log.
+
+## Security considerations
+
+<Warning>
+**Do not include a password in the pgAgent connection string.** On Unix, it may be visible to all users in `ps` output; on Windows it is stored in the registry as plain text. Use a `~/.pgpass` file instead. See the [PostgreSQL documentation on .pgpass](https://www.postgresql.org/docs/current/libpq-pgpass.html).
+</Warning>
+
+All jobs run with the security privileges of the pgAgent user:
+
+- **SQL steps** run as the database user pgAgent connects as.
+- **Batch/shell scripts** run as the operating system user that the pgAgent service or daemon runs under.
+
+By default, only the user that created the pgAgent database objects (normally the PostgreSQL superuser) can create and modify jobs.
+
+## Creating a pgAgent job
+
+In the pgAdmin tree control, browse to the server where the pgAgent extension is installed. A **pgAgent Jobs** node appears. Right-click it and select **Create pgAgent Job...**.
+
+### General tab
+
+| Field | Description |
+|-------|-------------|
+| **Name** | A name for the job. |
+| **Enabled** | Set to **Yes** to enable the job, **No** to disable it. |
+| **Job Class** | A class for job categorization. |
+| **Host Agent** | Restrict execution to a specific machine running pgAgent. Leave blank to allow any machine to run the job. |
+| **Comment** | Optional notes about the job. |
+
+<Tip>
+To find the hostname as reported by a specific pgAgent instance, run the following query on the scheduler database:
+
+```sql
+SELECT jagstation FROM pgagent.pga_jobagent
+```
+
+Use the hostname exactly as returned by this query in the **Host Agent** field.
+</Tip>
+
+### Steps tab
+
+Click the **Add** icon (+) to add a step, then click the compose icon to open the step definition dialog.
+
+**Step definition fields:**
+
+| Field | Description |
+|-------|-------------|
+| **Name** | Name of the step. Steps execute in alphanumeric order by name. |
+| **Enabled** | Include the step during job execution (`True`) or skip it (`False`). |
+| **Kind** | **SQL** to run a SQL statement, or **Batch** to run a shell/batch script. |
+| **Connection type** | **Local** (connect to the local server) or **Remote** (provide a libpq connection string). Only applies to SQL steps. |
+| **Database** | The database on which the SQL step runs. |
+| **Connection string** | A [libpq connection string](https://www.postgresql.org/docs/current/libpq.html#libpq-connect) for remote SQL steps. |
+| **On error** | **Fail** to stop the job, **Success** to mark the step as succeeded and continue, or **Ignore** to continue regardless. |
+| **Comment** | Optional notes about the step. |
+
+**Code tab:**
+
+- For **SQL** steps: enter one or more SQL statements in the **SQL query** field.
+- For **Batch** steps: provide the batch script. On Windows, use standard batch file syntax. On Linux, any shell script is accepted; specify the interpreter on the first line (for example `#!/bin/sh`).
+
+<Note>
+The **Connection type**, **Database**, and **Connection string** fields only apply to SQL steps. Batch scripts cannot run on remote servers.
+</Note>
+
+### Schedules tab
+
+Click the **Add** icon (+) to add a schedule, then click the compose icon to open the schedule definition dialog.
+
+**Schedule definition fields:**
+
+| Field | Description |
+|-------|-------------|
+| **Name** | A name for the schedule. |
+| **Enabled** | Set to **Yes** for pgAgent to use this schedule. |
+| **Start** | The starting date and time for the schedule. |
+| **End** | The ending date and time for the schedule. |
+| **Comment** | Optional notes. |
+
+Select the **Repeat** tab to define when the schedule executes in a cron-style format. The job runs on each date or time element you select.
+
+**Days box:**
+
+- **Week Days** — select the days of the week on which the job executes.
+- **Month Days** — select numeric days of the month. Use **Last Day** to run on the last day of the month regardless of the date.
+- **Months** — select the months in which the job executes.
+
+**Times box:**
+
+- **Hours** — select the hour(s) at which the job executes.
+- **Minutes** — select the minute(s) at which the job executes.
+
+Select the **Exceptions** tab to specify dates on which the schedule will not execute (for example, public holidays). Click the **Add** icon (+) to add an exception row:
+
+- **Date** — select a specific date, or set to `<Any>` to exclude every day at the specified time.
+- **Time** — select a specific time, or set to `<Any>` to exclude all times on the specified date.
+
+### Saving the job
+
+Click **Save** to save the job, or **Close** to exit without saving. After saving, the job appears under the **pgAgent Jobs** node in the tree. The **Properties** tab shows a high-level overview; the **Statistics** tab shows details about each run.
+
+To modify a job or review run history, right-click the job name and select **Properties**.
+
+## EDB Job Scheduler (EPAS 16+)
+
+EDB Advanced Server 16 introduces the **EDB Job Scheduler**, an extension that runs job scheduling as a background process for the `DBMS_SCHEDULER` and `DBMS_JOB` packages. It eliminates the need for pgAgent in EPAS environments.
+
+The scheduler starts automatically when the database cluster starts. To enable it, load the extension via `shared_preload_libraries`, then create the extensions:
+
+```sql
+CREATE EXTENSION edb_job_scheduler;
+CREATE EXTENSION dbms_scheduler;
+```
+
+The database must also be listed in the `edb_job_scheduler.database_list` parameter. See the [EDB Job Scheduler configuration guide](https://www.enterprisedb.com/docs/pg_extensions/edb_job_scheduler/configuring/) for full setup instructions.
+
+Once configured, the **DBMS Job Scheduler** node appears in the pgAdmin object explorer.
+
+### DBMS Job
+
+Use the **DBMS Job** dialog to create an Oracle-compatible scheduled job. Right-click the **DBMS Job Scheduler** node and select **Create > DBMS Job**.
+
+<AccordionGroup>
+  <Accordion title="General tab">
+    - **Name** — a descriptive name displayed in the object explorer.
+    - **Enabled?** — enable or disable the job.
+    - **Job Type** — **SELF-CONTAINED** (specify action and repeat interval directly) or **PRE-DEFINED** (reference an existing Program and Schedule).
+    - **Comment** — optional notes.
+  </Accordion>
+
+  <Accordion title="Action tab (Self-Contained jobs)">
+    - **Type** — **PLSQL BLOCK** or **STORED PROCEDURE**.
+    - **Procedure** — select an existing procedure to execute when the job runs.
+    - **Number of Arguments** — read-only; shows the number of arguments required by the selected procedure.
+  </Accordion>
+
+  <Accordion title="Code tab (Self-Contained PLSQL BLOCK jobs)">
+    Write the PL/SQL code that executes when the job is invoked. This tab is only active when the job type is **SELF-CONTAINED** and the action type is **PLSQL BLOCK**.
+  </Accordion>
+
+  <Accordion title="Repeat tab (Self-Contained jobs)">
+    - **Start** / **End** — date and time range for the job.
+    - **Frequency** — one of: `YEARLY`, `MONTHLY`, `WEEKLY`, `DAILY`, `HOURLY`, `MINUTELY`.
+    - **Date** — specific date in `YYYYMMDD` format.
+    - **Months**, **Week Days**, **Month Days**, **Hours**, **Minutes** — granular recurrence selectors.
+  </Accordion>
+
+  <Accordion title="Pre-Defined tab (Pre-Defined jobs)">
+    - **Program Name** — select an existing DBMS Program.
+    - **Schedule Name** — select an existing DBMS Schedule.
+  </Accordion>
+</AccordionGroup>
+
+### DBMS Program
+
+A **DBMS Program** defines a reusable action (either a PL/SQL block or a stored procedure) that can be referenced by Pre-Defined jobs.
+
+- **Type** — **PLSQL BLOCK** or **STORED PROCEDURE**.
+- **Procedure** — the stored procedure to execute.
+- **Code** — PL/SQL code (only for PLSQL BLOCK type).
+
+### DBMS Schedule
+
+A **DBMS Schedule** defines a reusable recurrence pattern that can be referenced by Pre-Defined jobs.
+
+- **Frequency** — `YEARLY`, `MONTHLY`, `WEEKLY`, `DAILY`, `HOURLY`, or `MINUTELY`.
+- **Start** / **End** — date and time bounds for the schedule.
+- **Months**, **Week Days**, **Month Days**, **Hours**, **Minutes** — recurrence selectors.
+
+### Checking job status
+
+To view the running status of all DBMS jobs, select the **DBMS Job Scheduler** collection node in the object explorer and open the **Properties** tab.
+
+## Monitoring background processes
+
+pgAdmin runs certain operations in the background. You can track these in the **Processes** tab, which shows:
+
+| Column | Description |
+|--------|-------------|
+| **PID** | The OS process ID of the forked process. |
+| **Type** | The type of task (Backup, Restore, Maintenance, Import/Export, Cloud instance creation). |
+| **Server** | The server the task is running against. |
+| **Object** | The database, table, materialized view, or other object involved. |
+| **Start Time** | When the process started (sorted descending by default). |
+| **Status** | Current state: Running, Finished, Failed, or Terminated. |
+| **Time Taken** | Elapsed time; updates in real time for running processes. |
+
+Each row has two action buttons:
+
+- **Stop Process** — terminates a running process.
+- **More details** — opens the Process Watcher, which shows logs and additional diagnostic information.
+
+To clear process history, select one or more rows using the checkboxes and click **Delete and Acknowledge**.
+
+<Note>
+In Server Mode, the Process Watcher includes a Storage Manager icon that lets you open the file location and download files (such as backup archives) to your local machine.
+</Note>

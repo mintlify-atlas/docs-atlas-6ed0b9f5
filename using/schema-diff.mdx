@@ -1,0 +1,123 @@
+---
+title: "Schema Diff"
+description: "Compare two PostgreSQL databases or schemas side by side, visualize the differences, and generate a synchronization script to bring them in line."
+---
+
+Schema Diff is a tool that compares objects between two databases or two schemas and shows the differences. Use it to identify what has changed between environments, generate migration scripts, or verify that a deployment was applied correctly.
+
+Access Schema Diff from **Tools → Schema Diff**.
+
+Schema Diff lets you:
+
+- Compare and synchronize database objects from a source to a target.
+- Visualize the differences between database objects.
+- View the DDL statements for each differing object.
+- Generate synchronization scripts to apply the differences.
+
+<Note>
+  The source and target database servers must be the same major PostgreSQL version. When comparing two schemas (rather than databases), cross-schema dependencies are not resolved.
+</Note>
+
+You can open multiple Schema Diff tabs simultaneously. Right-click a tab title and select **Rename Panel** to give it a descriptive name.
+
+## Schema Diff in Workspace layout
+
+The workspace layout provides a dedicated, distraction-free area for Schema Diff. The Schema Diff workspace button is disabled until at least one Schema Diff tab is open. In this mode, all Schema Diff tabs open within the Schema Diff workspace.
+
+## Running a comparison
+
+<Steps>
+  <Step title="Open Schema Diff">
+    Go to **Tools → Schema Diff** from the menu bar. The selection panel opens.
+  </Step>
+  <Step title="Choose comparison scope">
+    - To compare **databases**: select the source server and database, then the target server and database.
+    - To compare **schemas**: select the source server, database, and schema, then the target server, database, and schema.
+
+    You can select any server listed in the Object Explorer, whether connected or not. If the server is not connected, pgAdmin prompts for the password.
+  </Step>
+  <Step title="Configure ignore options">
+    Click the dropdown next to the **Compare** button to set ignore options:
+
+    | Option | Effect |
+    |---|---|
+    | **Ignore Owner** | Exclude ownership differences from the comparison. |
+    | **Ignore Whitespace** | Treat differences in spaces, tabs, and line endings as identical. |
+    | **Ignore Tablespace** | Exclude tablespace assignment differences. |
+    | **Ignore Grant/Revoke** | Exclude permission (GRANT/REVOKE) differences. |
+
+    These options can also be set as defaults in **Preferences → Schema Diff**.
+  </Step>
+  <Step title="Run the comparison">
+    Click **Compare**. pgAdmin queries both servers and produces the comparison result.
+  </Step>
+</Steps>
+
+## Reading comparison results
+
+The Schema Diff panel is divided into two sections: the Object Comparison panel on the left, and the DDL Comparison panel on the right.
+
+### Object Comparison panel
+
+The Object Comparison panel lists all database objects found across the source and target, grouped by object type. Each object is assigned a comparison status:
+
+| Status | Meaning |
+|---|---|
+| **Identical** | The object exists in both databases with identical SQL definitions. |
+| **Different** | The object exists in both databases but has a different SQL definition. |
+| **Source Only** | The object exists in the source database but not the target. |
+| **Target Only** | The object exists in the target database but not the source. |
+
+Use the **Filter** control in the upper-right corner of the Object Comparison panel to show only objects matching one or more of these statuses.
+
+### DDL Comparison panel
+
+Click any object in the Object Comparison panel to open its DDL in the DDL Comparison panel. The panel shows three columns:
+
+- **Source** — the DDL definition from the source database.
+- **Target** — the DDL definition from the target database.
+- **Difference** — a diff view highlighting the changes needed in the target to match the source.
+
+## Generating a synchronization script
+
+<Steps>
+  <Step title="Select objects">
+    In the Object Comparison panel, check the checkboxes next to the objects you want to synchronize.
+  </Step>
+  <Step title="Generate the script">
+    Click **Generate Script** in the upper-right corner of the Object Comparison panel.
+  </Step>
+  <Step title="Review and execute">
+    The Query Tool opens in a new tab with the synchronization SQL pre-loaded in the editor. Review the script carefully, then execute it against the target database to apply the changes.
+  </Step>
+</Steps>
+
+<Tip>
+  If you click on an object in the Object Comparison panel without checking its checkbox, pgAdmin opens the Query Tool with only that object's difference SQL — useful for reviewing individual changes before committing to a full script.
+</Tip>
+
+You can also click **Copy** in the DDL Comparison panel to copy the difference SQL to the clipboard without opening the Query Tool.
+
+## Example workflow: synchronizing staging to production
+
+```sql
+-- Example difference output: a new column added in source (staging)
+-- Source DDL:
+ALTER TABLE public.orders ADD COLUMN notes TEXT;
+
+-- This statement is generated in the sync script and should be
+-- applied to the target (production) database to synchronize it.
+ALTER TABLE public.orders ADD COLUMN notes TEXT;
+```
+
+<Warning>
+  Always review the generated synchronization script before running it against production. Applying a script that drops objects or alters data types can cause data loss.
+</Warning>
+
+## Preferences
+
+Configure Schema Diff behavior in **Preferences → Schema Diff**:
+
+- **Open in new browser tab** — opens each Schema Diff session in its own browser tab.
+- **Ignore whitespaces** — ignores whitespace differences in string object comparisons by default.
+- **Ignore owner** — ignores object ownership differences by default.

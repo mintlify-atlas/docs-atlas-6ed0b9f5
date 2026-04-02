@@ -1,0 +1,165 @@
+---
+title: "PL/pgSQL Debugger"
+description: "Step through PL/pgSQL functions and stored procedures line by line, inspect variables, and set breakpoints using pgAdmin's built-in debugger."
+---
+
+The pgAdmin debugger lets you step through PL/pgSQL functions in PostgreSQL and EDB-SPL functions, stored procedures, and packages in EDB Postgres Advanced Server. You must have superuser privileges to use the debugger.
+
+## Prerequisites
+
+The debugger requires the `plugin_debugger` shared library to be loaded at server startup.
+
+<Steps>
+  <Step title="Edit postgresql.conf">
+    Add the debugger plugin to `shared_preload_libraries`:
+
+    ```ini
+    shared_preload_libraries = '$libdir/plugin_debugger'
+    ```
+
+    If `shared_preload_libraries` already contains other entries, append the value with a comma:
+
+    ```ini
+    shared_preload_libraries = 'existing_plugin,$libdir/plugin_debugger'
+    ```
+  </Step>
+  <Step title="Restart the server">
+    Restart the PostgreSQL server for the change to take effect.
+  </Step>
+</Steps>
+
+<Warning>
+  Skipping the `shared_preload_libraries` configuration step means the debugger option will not appear in pgAdmin's context menus.
+</Warning>
+
+## Two debugging modes
+
+pgAdmin supports two debugging approaches:
+
+<CardGroup cols={2}>
+  <Card title="Direct debugging" icon="play">
+    You invoke the function directly from pgAdmin. The debugger prompts you for parameter values and then lets you step through the code interactively.
+  </Card>
+  <Card title="In-context debugging" icon="crosshairs">
+    You set a breakpoint at the first line of the function. When another database session calls the function, control transfers to the debugger. The calling session waits until debugging completes.
+  </Card>
+</CardGroup>
+
+## Direct debugging
+
+<Steps>
+  <Step title="Open the debugger">
+    In the Object Explorer, right-click the function or procedure you want to debug. Select **Debugging → Debug** from the context menu.
+  </Step>
+  <Step title="Provide parameter values">
+    The debugger dialog opens and prompts you for each parameter the function accepts.
+
+    | Field | Description |
+    |---|---|
+    | **Name** | Formal parameter name (read-only). |
+    | **Type** | Parameter data type (read-only). |
+    | **Null?** | Check to pass NULL for this parameter. |
+    | **Expression?** | Check if the Value field contains a SQL expression rather than a literal. |
+    | **Value** | The value to pass. Leave blank for NULL, use `''` for an empty string. |
+    | **Use default?** | Check to use the parameter's default value. |
+    | **Default Value** | The default value for the parameter (read-only). |
+
+    PostgreSQL 8.4 and above supports variadic parameters — enter values as a comma-delimited list.
+
+    Previously entered values are saved and pre-filled when you reopen the dialog. Click **Clear All** to reset them.
+  </Step>
+  <Step title="Start debugging">
+    Click **Debug** to begin stepping through the function body.
+  </Step>
+</Steps>
+
+## In-context debugging
+
+<Steps>
+  <Step title="Set a breakpoint">
+    Right-click the function or procedure in the Object Explorer. Select **Debugging → Set breakpoint** from the context menu.
+  </Step>
+  <Step title="Wait for invocation">
+    The debugger window opens and waits. When another database session invokes the target function, the debugger intercepts the call.
+  </Step>
+  <Step title="Debug interactively">
+    The other session is suspended. You can add breakpoints, inspect variables, and step through the code. When you finish, control returns to the calling session.
+  </Step>
+</Steps>
+
+## Debugger controls
+
+The debugger toolbar provides the following controls:
+
+| Control | Shortcut | Description |
+|---|---|---|
+| **Step into** | `Alt+Shift+I` | Execute the currently highlighted line. If it calls a sub-function, step into that function. |
+| **Step over** | `Alt+Shift+O` | Execute the current line, stepping over any called sub-functions. The sub-function runs but is not debugged unless it has a breakpoint. |
+| **Continue/Start** | `Alt+Shift+C` | Run from the current position until a breakpoint is hit or the function completes. |
+| **Toggle breakpoint** | `Alt+Shift+T` | Enable or disable the breakpoint at the currently highlighted line without removing it. |
+| **Clear all breakpoints** | `Alt+Shift+X` | Remove all breakpoints from the function. |
+| **Stop** | `Alt+Shift+S` | Halt execution immediately. |
+
+## Setting breakpoints
+
+Click in the grey margin to the left of a line number in the upper panel to add a breakpoint. Click again to remove it. The line currently about to execute is highlighted.
+
+## Inspecting state
+
+The lower panel of the debugger window has several tabs for inspecting the program state:
+
+<AccordionGroup>
+  <Accordion title="Parameters">
+    Displays the name, type, and current value of each parameter passed to the function.
+  </Accordion>
+  <Accordion title="Local variables">
+    Shows the current value of every local variable declared in the function. Values update as you step through the code.
+  </Accordion>
+  <Accordion title="Messages">
+    Displays server messages including errors, warnings, and informational messages generated by `RAISE` statements in the function.
+  </Accordion>
+  <Accordion title="Results">
+    Shows the return value or result set when the function completes successfully.
+  </Accordion>
+  <Accordion title="Stack">
+    Displays the call stack when the function has called sub-functions. Each frame shows:
+    - The caller's name.
+    - Parameter values for that frame.
+    - The line number within the caller.
+
+    Click a frame to switch focus to it and view the caller's state in the upper panel.
+  </Accordion>
+</AccordionGroup>
+
+## Example: debugging a simple function
+
+```sql
+CREATE OR REPLACE FUNCTION calculate_discount(
+    price NUMERIC,
+    discount_rate NUMERIC
+) RETURNS NUMERIC AS $$
+DECLARE
+    discounted_price NUMERIC;
+BEGIN
+    discounted_price := price - (price * discount_rate / 100);
+    RETURN discounted_price;
+END;
+$$ LANGUAGE plpgsql;
+```
+
+To debug this function with direct debugging:
+1. Right-click `calculate_discount` in the Object Explorer.
+2. Select **Debugging → Debug**.
+3. Enter `100` for `price` and `15` for `discount_rate`.
+4. Click **Debug**.
+5. Use **Step into** to execute each line and watch `discounted_price` update in the **Local variables** tab.
+
+## Supported function types
+
+The debugger supports:
+- PL/pgSQL functions and procedures in PostgreSQL.
+- EDB-SPL functions, stored procedures, and packages in EDB Postgres Advanced Server.
+
+<Note>
+  The debugger is not available for functions written in other procedural languages such as PL/Python or PL/Perl.
+</Note>

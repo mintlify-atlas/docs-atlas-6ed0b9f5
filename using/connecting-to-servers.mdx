@@ -1,0 +1,302 @@
+---
+title: "Connecting to servers"
+description: "How to register PostgreSQL servers in pgAdmin 4, configure connection settings, manage credentials, and import or export server definitions."
+---
+
+Before you can work with a database in pgAdmin, you need to register the server with pgAdmin. This page covers creating server groups, defining server connections, configuring SSL and SSH tunneling, managing saved passwords, and importing or exporting server definitions.
+
+## Create a server group (optional)
+
+Server groups help you organize multiple servers in the Object Explorer. They appear as top-level nodes in the pgAdmin tree control.
+
+<Steps>
+  <Step title="Open the Server Group dialog">
+    Right-click on the **Servers** node in the Object Explorer and select **Create > Server Group...**, or use **Object > Register > Server** and configure the group there.
+  </Step>
+  <Step title="Name the group">
+    Enter a name in the **Name** field. This name will identify the server group in the Object Explorer.
+  </Step>
+  <Step title="Save">
+    Click **Save** to create the group.
+  </Step>
+</Steps>
+
+To add servers to the group, right-click the named server group and select **Create > Server...**.
+
+## Register a server
+
+Use the **Server** dialog to describe a connection to a PostgreSQL server.
+
+<Steps>
+  <Step title="Open the Server dialog">
+    Right-click on a server group (or the **Servers** node) in the Object Explorer and select **Register > Server...**, or use **Object > Register > Server** from the menu bar.
+  </Step>
+  <Step title="Configure the General tab">
+    Fill in the identifying information for the server:
+
+    - **Name** — A descriptive name for the server. This name is displayed in the Object Explorer.
+    - **Server group** — Select the parent group from the drop-down list.
+    - **Background** — Optionally set a background color for this server's node.
+    - **Foreground** — Optionally set a foreground color for this server's node.
+    - **Connect now?** — When checked (the default), pgAdmin attempts a connection immediately after saving the dialog.
+    - **Shared?** — When set to **Yes** (admin users only), the server is shared with all other users. Shared servers cannot be deleted, renamed, or have their host, port, or maintenance database changed by non-admin users.
+    - **Shared Username** — The username used for the shared server connection. Defaults to the username of the server being shared.
+    - **Comments** — An optional description for the server.
+  </Step>
+  <Step title="Configure the Connection tab">
+    Enter the connection details:
+
+    - **Host name/address** — The IP address or fully qualified domain name of the server. For a Unix domain socket, the directory name must begin with `/`.
+    - **Port** — The listener port. Default is `5432`.
+    - **Maintenance database** — The name of the initial database to connect to.
+    - **Username** — The role name used for authentication.
+    - **Kerberos authentication?** — Set to **True** to use Kerberos authentication.
+    - **Password** — The password for authentication.
+    - **Save password?** — When checked, pgAdmin saves the password for future use.
+    - **Role** — An optional role whose privileges are assumed after the connection is established. The connecting role must be a member of this role.
+    - **Service** — An optional service name from the PostgreSQL connection service file.
+  </Step>
+  <Step title="Configure the Parameters tab (optional)">
+    Click the **+** button to add connection parameters. Key parameters include:
+
+    - **Host address** — Specify a host IP address to avoid a DNS lookup on connection.
+    - **Password File** — Path to a `.pgpass` file for passwordless authentication.
+    - **Connection timeout** — Maximum wait time in seconds (default: 10; 0 means wait indefinitely).
+    - **SSL mode** — The SSL connection type. Options include `disable`, `allow`, `prefer`, `require`, `verify-ca`, and `verify-full`.
+    - **Client certificate** — Path to the client SSL certificate file.
+    - **Client certificate key** — Path to the private key for the client certificate.
+    - **Root certificate** — Path to the SSL certificate authority file.
+    - **Certificate revocation list** — Path to the SSL certificate revocation list.
+    - **SSL compression?** — When **True**, data sent over SSL connections is compressed (default: **False**).
+
+    <Warning>
+      In server mode, certificates, private keys, and the revocation list are stored in the per-user file storage area on the server, owned by the pgAdmin server process account. Server administrators may be able to access those files.
+    </Warning>
+  </Step>
+  <Step title="Configure the SSH Tunnel tab (optional)">
+    Use SSH tunneling to connect to a server that resides on a network the client cannot reach directly:
+
+    - **Use SSH tunneling** — Set to **Yes** to enable.
+    - **Tunnel host** — The hostname or IP address of the SSH proxy host.
+    - **Tunnel port** — The port of the SSH host.
+    - **Username** — A user with login privileges on the SSH host.
+    - **Authentication** — Select **Password** or **Identity file**.
+    - **Identity file** — Path to the private key file (when using identity file authentication).
+    - **Password** — Password for the SSH user or the identity file passphrase.
+    - **Prompt for password?** — When checked, pgAdmin prompts for a password if the identity file requires one.
+    - **Save password?** — Save the SSH tunnel password for future connections.
+    - **Keep alive** — Interval in seconds for keepalive packets. Set to `0` to disable.
+  </Step>
+  <Step title="Configure the Advanced tab (optional)">
+    - **DB restriction type** — Filter databases shown in the Object Explorer by database names (**Databases**, the default) or a SQL expression (**SQL**).
+    - **DB restriction** — Database names or a SQL restriction applied against `pg_database`. For example, enter `live_db test_db` to show only those two databases.
+    - **Password exec command** — A shell command whose `stdout` is used as the SQL password. Supports `%HOSTNAME%`, `%PORT%`, and `%USERNAME%` placeholders.
+    - **Password exec expiration** — Maximum age in seconds of the generated password. Zero means the command runs for each new connection.
+    - **Prepare threshold** — Number of times a query executes before it is prepared. Set to blank to disable prepared statements (useful with connection poolers such as PgBouncer).
+
+    <Note>
+      The **Password exec** option is only supported when pgAdmin runs in desktop mode.
+    </Note>
+  </Step>
+  <Step title="Configure Post Connection SQL (optional)">
+    In the **Post Connection SQL** tab, write SQL queries that execute in autocommit mode for each connection made to any database on this server.
+  </Step>
+  <Step title="Configure Tags (optional)">
+    In the **Tags** tab, add one or more tags. Tags appear on the right side of the server node label in the Object Explorer tree. Each tag has a **Text** name and a **Color** accent.
+  </Step>
+  <Step title="Save the server">
+    Click **Save** to register the server. If **Connect now?** is checked, pgAdmin immediately attempts a connection.
+  </Step>
+</Steps>
+
+<Note>
+Ensure the `pg_hba.conf` file on the PostgreSQL server allows connections from the host running pgAdmin.
+</Note>
+
+## Connect to a registered server
+
+When you select a server in the Object Explorer that is not yet connected, pgAdmin opens the **Connect to Server** dialog.
+
+- **Password** — Enter the password for the user associated with the server definition.
+- **Save Password** — Check this box to save the password for future connections. When saved, you will not be prompted again when reconnecting.
+
+When connecting through an SSH tunnel, pgAdmin prompts for both the SSH tunnel password and the database server password if neither has been saved.
+
+A green status bar in the lower right corner confirms a successful connection.
+
+## Master password
+
+pgAdmin uses a master password to secure saved server passwords in desktop mode (when the operating system password store is not available) and in server mode when the authentication source includes OAuth2, Kerberos, or Webserver.
+
+- You are prompted to set the master password the first time you open pgAdmin.
+- All existing saved passwords are re-encrypted using the master password.
+- The master password is not stored on disk. It is held in application memory and is cleared when pgAdmin restarts.
+- When pgAdmin restarts, you are prompted to enter the master password again.
+- If you forget the master password, click **Reset Master Password** to reset it.
+
+<Warning>
+Resetting the master password removes all saved passwords and closes all existing connections.
+</Warning>
+
+<Warning>
+If you disable the master password (by setting `MASTER_PASSWORD_REQUIRED=False`), saved passwords are encrypted using a key derived from the configuration database. This is less secure. It is strongly recommended to use the master password if you use the **Save Password** option.
+</Warning>
+
+## Connection errors
+
+If pgAdmin displays an error when connecting, review the error message carefully. Common errors include:
+
+<AccordionGroup>
+  <Accordion title="Connection to the server has been lost">
+    The connection attempt exceeded the specified timeout threshold. Check the connection properties in the Server dialog, verify network connectivity, and confirm the server is running.
+  </Accordion>
+  <Accordion title="could not connect to Server: Connection refused">
+    Either the database server is not running, or it is not configured to accept TCP/IP requests on the specified address.
+
+    PostgreSQL does not listen on TCP/IP ports by default. To enable it, add `listen_addresses='*'` to `postgresql.conf`. Refer to the [PostgreSQL runtime configuration documentation](https://www.postgresql.org/docs/current/runtime-config.html) for details.
+  </Accordion>
+  <Accordion title="FATAL: no pg_hba.conf entry">
+    Your client is not recognized as a legal user for the database. Modify the `pg_hba.conf` file on the database server to add an entry for the pgAdmin client host:
+
+    - IPv4: `host template1 postgres 192.168.0.0/24 md5`
+    - IPv6: `host template1 postgres ::ffff:192.168.0.0/120 md5`
+
+    Refer to the [PostgreSQL client authentication documentation](https://www.postgresql.org/docs/current/client-authentication.html) for details.
+  </Accordion>
+  <Accordion title="FATAL: password authentication failed">
+    The password you entered is incorrect. Retry the password, and confirm you have the correct credentials and that access is configured in `postgresql.conf`.
+  </Accordion>
+</AccordionGroup>
+
+## Import and export server definitions
+
+Server definitions (and their groups) can be exported to a JSON file and re-imported to the same or a different system to enable easy pre-configuration of pgAdmin.
+
+### Using the pgAdmin GUI
+
+<Steps>
+  <Step title="Open the Import/Export Servers wizard">
+    Navigate to **Tools > Import/Export Servers...** in the menu bar.
+  </Step>
+  <Step title="Select the operation and file">
+    - **Import/Export** — Choose whether to import or export.
+    - **Filename** — Select an existing JSON file to import from, or specify a new file to export to.
+    - **Remove all the existing servers?** — When importing, optionally remove all existing servers before importing. This field applies only to import operations.
+  </Step>
+  <Step title="Select server groups and servers">
+    On the next page, select the server groups and servers to import or export.
+  </Step>
+  <Step title="Review and finish">
+    Review the summary of servers to be imported or exported, then click **Finish**.
+  </Step>
+</Steps>
+
+### Using the command line
+
+You can also use the `setup.py` script to export or import servers.
+
+<Note>
+Use the Python interpreter that normally runs pgAdmin. In most installations, this is found in the Python virtual environment in the installation directory.
+</Note>
+
+**Exporting servers:**
+
+```bash
+/path/to/python /path/to/setup.py dump-servers output_file.json
+
+# Specify a non-default user and auth source:
+/path/to/python /path/to/setup.py dump-servers output_file.json --user user@example.com --auth_source ldap
+
+# Specify a pgAdmin config DB file (recommended in desktop mode):
+/path/to/python /path/to/setup.py dump-servers output_file.json --sqlite-path /path/to/pgadmin4.db
+
+# Export only specific servers by ID:
+/path/to/python /path/to/setup.py dump-servers output_file.json --server 1 --server 2 --server 5
+```
+
+**Importing servers:**
+
+```bash
+/path/to/python /path/to/setup.py load-servers input_file.json
+
+# Replace the existing server list with the imported one:
+/path/to/python /path/to/setup.py load-servers input_file.json --replace
+
+# Specify a non-default user to own the new servers:
+/path/to/python /path/to/setup.py load-servers input_file.json --user user@example.com
+
+# Specify a pgAdmin config DB file:
+/path/to/python /path/to/setup.py load-servers input_file.json --sqlite-path /path/to/pgadmin4.db
+```
+
+If a server in the import file references a server group that does not yet exist, pgAdmin creates it automatically.
+
+### JSON format
+
+The JSON file contains a list of server definitions. The following attributes are required in every server definition: `Name`, `Group`, `Port`, `Username`, `MaintenanceDB`, and one of `Host`, `HostAddr`, or `Service`. Connection parameters including the SSL mode are nested under `ConnectionParameters`.
+
+<Note>
+Password fields cannot be imported or exported.
+</Note>
+
+```json
+{
+  "Servers": {
+    "1": {
+      "Name": "Minimally Defined Server",
+      "Group": "Server Group 1",
+      "Port": 5432,
+      "Username": "postgres",
+      "Host": "localhost",
+      "MaintenanceDB": "postgres",
+      "ConnectionParameters": {
+        "sslmode": "prefer",
+        "connect_timeout": 10
+      }
+    },
+    "2": {
+      "Name": "Fully Defined Server",
+      "Group": "Server Group 2",
+      "Host": "host.domain.com",
+      "Port": 5432,
+      "MaintenanceDB": "postgres",
+      "Username": "postgres",
+      "Role": "my_role_name",
+      "Comment": "This server has every option configured in the JSON",
+      "DBRestriction": "live_db test_db",
+      "Shared": false,
+      "SharedUsername": "postgres",
+      "BGColor": "#ff9900",
+      "FGColor": "#000000",
+      "Service": "postgresql-10",
+      "UseSSHTunnel": 1,
+      "TunnelHost": "192.168.1.253",
+      "TunnelPort": 22,
+      "TunnelUsername": "username",
+      "TunnelAuthentication": 1,
+      "TunnelIdentityFile": "/Users/<user>/.ssh/id_rsa.pub",
+      "TunnelKeepAlive": 30,
+      "PasswordExecCommand": "echo 'test'",
+      "PasswordExecExpiration": 100,
+      "KerberosAuthentication": true,
+      "ConnectionParameters": {
+        "sslmode": "prefer",
+        "connect_timeout": 10,
+        "passfile": "/Users/<user>/.pgpass",
+        "sslcert": "/Users/<user>/.ssh/cert"
+      },
+      "Tags": [
+        {
+          "color": "#EC0BB4",
+          "text": "Development"
+        }
+      ],
+      "PostConnectionSQL": "set timezone='America/New_York'"
+    }
+  }
+}
+```
+
+<Note>
+When running pgAdmin in server mode, file path values should be relative to the user's home directory: `/<DATA_DIR>/storage/<user_id>/`.
+</Note>

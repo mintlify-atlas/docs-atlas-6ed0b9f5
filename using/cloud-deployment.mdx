@@ -1,0 +1,264 @@
+---
+title: 'Cloud deployment'
+description: 'Deploy PostgreSQL instances on Amazon RDS, EDB BigAnimal, Azure Database for PostgreSQL, and Google Cloud SQL directly from pgAdmin.'
+---
+
+pgAdmin can deploy PostgreSQL servers to cloud providers without leaving the application. The following providers are supported:
+
+<CardGroup cols={2}>
+  <Card title="Amazon RDS" icon="aws">
+    Deploy PostgreSQL on Amazon Relational Database Service with full control over instance class, storage type, and VPC settings.
+  </Card>
+  <Card title="EDB BigAnimal" icon="database">
+    Deploy EDB-managed PostgreSQL or EDB Postgres Advanced Server clusters with built-in high availability.
+  </Card>
+  <Card title="Azure Database for PostgreSQL" icon="microsoft">
+    Deploy flexible server instances on Microsoft Azure with zone-redundant high availability.
+  </Card>
+  <Card title="Google Cloud SQL" icon="google">
+    Deploy PostgreSQL on Google Cloud SQL with regional instance placement and high availability standby zones.
+  </Card>
+</CardGroup>
+
+## Launching the Cloud Deployment wizard
+
+In the pgAdmin object explorer, right-click a **Server Group** or **Server** node, then navigate to **Register > Deploy a Cloud Instance**.
+
+The wizard opens with a provider selection screen. Select your target provider and click **Next** to proceed through the provider-specific steps.
+
+---
+
+## Amazon RDS
+
+<Steps>
+  <Step title="Select provider">
+    On the provider selection screen, choose **Amazon RDS** and click **Next**.
+  </Step>
+
+  <Step title="Enter AWS credentials">
+    Provide the following fields:
+
+    - **Region** — the AWS region in which to deploy the instance.
+    - **AWS access key** — your AWS access key ID.
+    - **AWS secret access key** — your AWS secret access key.
+    - **AWS session token** — required only if your AWS session is temporary.
+
+    pgAdmin validates your credentials before proceeding. Click **Next**.
+  </Step>
+
+  <Step title="Configure the instance">
+    Use the **Instance Specification** tab to configure the RDS instance:
+
+    | Field | Description |
+    |-------|-------------|
+    | **Instance name** | A name for the PostgreSQL server; also displayed in the object explorer. |
+    | **Public IP** | An IP address range that is permitted for inbound traffic. |
+    | **Database version** | The PostgreSQL version to deploy. |
+    | **Instance class** | Allocates the compute, network, and memory capacity for the workload. |
+    | **Instance type** | The specific RDS instance type. |
+    | **Storage type** | Choose from **General Purpose (SSD)**, **Provisioned IOPS (SSD)**, or **Magnetic**. |
+    | **Allocated storage** | Storage capacity in GiB. |
+    | **Provisioned IOPS** | Required when **Provisioned IOPS (SSD)** storage type is selected. |
+    | **High Availability** | Creates a standby instance in a different Availability Zone. |
+  </Step>
+
+  <Step title="Configure the database">
+    Use the **Database Details** tab to set connection details:
+
+    | Field | Description |
+    |-------|-------------|
+    | **Server group** | The pgAdmin server group that will contain this server in the object explorer. |
+    | **Database name** | The name of the initial database. |
+    | **Username** | The role used to authenticate with the server. |
+    | **Password** / **Confirm password** | The authentication password. |
+    | **Port** | The listener port for the server. |
+  </Step>
+
+  <Step title="Review and deploy">
+    Review the instance details. Click **Finish** to begin deployment.
+
+    A background process starts and monitors deployment progress. You can track it in the [Processes tab](/using/pgagent#monitoring-background-processes). The server appears in the object explorer with a cloud deployment icon; the details update once deployment completes.
+  </Step>
+</Steps>
+
+---
+
+## EDB BigAnimal
+
+<Steps>
+  <Step title="Select provider">
+    On the provider selection screen, choose **EDB BigAnimal** and click **Next**.
+  </Step>
+
+  <Step title="Authenticate with BigAnimal">
+    Click the authentication button to redirect to the EDB BigAnimal authentication page in a new browser tab. Complete the one-time code verification. pgAdmin detects the completed authentication automatically and enables the **Next** button. Click **Next** to proceed.
+  </Step>
+
+  <Step title="Choose cluster settings">
+    | Field | Description |
+    |-------|-------------|
+    | **Project** | Select a project in your BigAnimal account. |
+    | **Cluster type** | Choose the cluster type (for example, single node or high availability). |
+    | **No. of Standby Replicas** | Number of standby replicas; applies to High Availability clusters. |
+    | **Cluster provider** | The underlying cloud provider for the BigAnimal cluster. |
+  </Step>
+
+  <Step title="Configure the instance">
+    Use the **Instance Specification** tab:
+
+    | Field | Description |
+    |-------|-------------|
+    | **Cluster name** | A name for the cluster; also displayed in the object explorer. |
+    | **Region** | The region where the cluster is deployed. |
+    | **Public IP range** | IP address range for inbound traffic. Leave blank for `0.0.0.0/0`. |
+    | **Instance type** | The instance type for the cluster nodes. |
+    | **Instance series** | The instance series. |
+    | **Instance size** | Allocates compute, network, and memory capacity. |
+    | **Volume type** | Storage type for the cluster. |
+    | **Volume properties** | Storage capacity (Azure-specific). |
+    | **Volume size** | Storage size in GiB (AWS-specific). |
+    | **Volume IOPS** | Storage IOPS (AWS-specific). |
+    | **Disk throughput** | Disk throughput (AWS-specific). |
+  </Step>
+
+  <Step title="Configure the database">
+    Use the **Database Details** tab:
+
+    | Field | Description |
+    |-------|-------------|
+    | **Server group** | The pgAdmin server group that will contain this server. |
+    | **Database type** | **PostgreSQL** or **EDB Postgres Advanced Server**. |
+    | **PostgreSQL version** | The database version to deploy. |
+    | **Database Password** / **Confirm password** | The authentication password. |
+  </Step>
+
+  <Step title="Review and deploy">
+    Review the cluster details and click **Finish**. A background process starts to deploy the cluster. Track progress in the [Processes tab](/using/pgagent#monitoring-background-processes).
+  </Step>
+</Steps>
+
+---
+
+## Azure Database for PostgreSQL
+
+<Steps>
+  <Step title="Select provider">
+    On the provider selection screen, choose **Azure Database** and click **Next**.
+  </Step>
+
+  <Step title="Authenticate with Azure">
+    Select an authentication method:
+
+    - **Interactive Browser** — opens a browser window for interactive sign-in. Provide the **Azure tenant ID** to authenticate against the correct directory. Click **Click here to authenticate yourself to Microsoft Azure** to be redirected to the Azure authentication page.
+    - **Azure CLI** — uses the identity of the currently logged-in Azure CLI session on the local machine. This option is only available in Desktop mode.
+
+    After authentication completes, click **Next**.
+  </Step>
+
+  <Step title="Configure the instance">
+    Use the **Instance Specification** tab:
+
+    | Field | Description |
+    |-------|-------------|
+    | **Cluster name** | A name for the PostgreSQL server; also displayed in the object explorer. |
+    | **Subscription** | An Azure subscription, populated based on your access level in the Azure portal. |
+    | **Resource Group** | The resource group under which the PostgreSQL instance is created. |
+    | **Location** | The Azure region for the deployment. |
+    | **Availability zone** | The availability zone within the selected region. |
+    | **Database version** | The PostgreSQL version to deploy. |
+    | **Instance class** | Allocates the compute, network, and memory capacity. |
+    | **Instance type** | The specific server type. |
+    | **Storage size** | Storage capacity for the instance. |
+  </Step>
+
+  <Step title="Configure networking">
+    | Field | Description |
+    |-------|-------------|
+    | **Public IP** | A comma-separated list of IP addresses or ranges permitted for inbound traffic. For example: `192.168.0.50, 192.168.0.100 - 192.168.0.200`. |
+    | **Zone redundant high availability** | Deploys a standby replica in a different availability zone. Not supported for the Burstable instance type. |
+  </Step>
+
+  <Step title="Configure the database">
+    Use the **Database Details** tab:
+
+    | Field | Description |
+    |-------|-------------|
+    | **pgAdmin server group** | The pgAdmin server group that will contain this server. |
+    | **Admin username** | The administrator username for the PostgreSQL server. |
+    | **Password** / **Confirm password** | The authentication password. |
+  </Step>
+
+  <Step title="Review and deploy">
+    Review the instance details and click **Finish**. A background process starts to deploy the instance. Track progress in the [Processes tab](/using/pgagent#monitoring-background-processes). The server appears in the object explorer once deployment completes.
+  </Step>
+</Steps>
+
+---
+
+## Google Cloud SQL
+
+<Steps>
+  <Step title="Select provider">
+    On the provider selection screen, choose **Google Cloud SQL** and click **Next**.
+  </Step>
+
+  <Step title="Authenticate with Google">
+    Select a client secret file to authenticate with Google. Download a client secret JSON file from the Google Cloud Console after creating an OAuth2 client ID.
+
+    <Note>
+      When creating the OAuth2 client ID, select **Desktop App** as the application type. See the [Google Cloud documentation](https://support.google.com/cloud/answer/6158849?hl=en/) for instructions on creating a client secret.
+    </Note>
+
+    Click **Click here to authenticate yourself to Google** to be redirected to the Google authentication page in a new browser tab. After authentication completes, click **Next**.
+  </Step>
+
+  <Step title="Configure the instance">
+    Use the **Instance Specification** tab:
+
+    | Field | Description |
+    |-------|-------------|
+    | **Cluster name** | A name for the PostgreSQL server; also displayed in the object explorer. |
+    | **Project** | The Google Cloud project under which the instance is created. |
+    | **Location** | The region for the deployment. |
+    | **Availability zone** | The availability zone within the selected region. |
+    | **Database version** | The PostgreSQL version to deploy. |
+    | **Instance class** | Allocates the compute and memory capacity. |
+    | **Instance type** | The specific instance type. |
+    | **Storage type** | The storage type for the instance. |
+    | **Storage capacity** | Storage capacity for the instance. |
+  </Step>
+
+  <Step title="Configure networking and high availability">
+    | Field | Description |
+    |-------|-------------|
+    | **Public IP** | A comma-separated list of IP address ranges for allowed inbound traffic. For example: `127.0.0.1/32`. |
+    | **High Availability** | Creates a standby in a secondary availability zone. |
+    | **Secondary Availability zone** | The zone for the high availability standby. |
+  </Step>
+
+  <Step title="Configure the database">
+    Use the **Database Details** tab:
+
+    | Field | Description |
+    |-------|-------------|
+    | **pgAdmin server group** | The pgAdmin server group that will contain this server. |
+    | **Admin username** | Defaults to `postgres`. |
+    | **Password** / **Confirm password** | The authentication password. |
+  </Step>
+
+  <Step title="Review and deploy">
+    Review the instance details and click **Finish**. A background process starts to deploy the instance. Track progress in the [Processes tab](/using/pgagent#monitoring-background-processes). The server appears in the object explorer once deployment completes.
+  </Step>
+</Steps>
+
+---
+
+## After deployment
+
+Once the background process finishes, the new server appears in the pgAdmin object explorer under the server group you specified, marked with a cloud deployment icon. When deployment is complete, the server details (hostname, port, and connection parameters) are automatically updated.
+
+You can connect to the server directly from pgAdmin and manage it the same way as any other PostgreSQL server.
+
+<Tip>
+Monitor deployment progress and view logs in the **Processes** tab. Click **More details** on a process row to open the Process Watcher for detailed output.
+</Tip>

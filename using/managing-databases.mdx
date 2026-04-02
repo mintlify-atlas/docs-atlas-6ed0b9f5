@@ -1,0 +1,176 @@
+---
+title: "Managing databases"
+description: "Create and manage databases, schemas, roles, tablespaces, and cluster-level objects in pgAdmin 4."
+---
+
+pgAdmin 4 provides dialogs for creating and managing all cluster-level and database-level objects. Right-click any node in the **Object Explorer** tree and select **Create** to open the corresponding dialog.
+
+## Creating a database
+
+To create a database, you must be a database superuser or have the `CREATE` privilege.
+
+<Steps>
+  <Step title="Open the Database dialog">
+    In the **Object Explorer**, right-click the **Databases** node and select **Create > Database...**.
+  </Step>
+  <Step title="Fill in the General tab">
+    Provide the following fields:
+
+    - **Database** — The name that will appear in the pgAdmin tree.
+    - **OID** — Optional object identifier (must be greater than 16383). Available on PostgreSQL 15 and above.
+    - **Owner** — The role that owns the database.
+    - **Comment** — Optional notes about the database.
+  </Step>
+  <Step title="Configure the Definition tab">
+    Set the database properties:
+
+    - **Encoding** — Character set for the database. The default is `UTF8`.
+    - **Template** — The template database to copy. Defaults to `template1` if left blank.
+    - **Tablespace** — The default tablespace for database objects.
+    - **Strategy** — Creation strategy. Available on PostgreSQL 15 and above.
+    - **Locale Provider** — Sets the default collation. Options are `icu`, `libc`, and `builtin` (PostgreSQL 15+; `builtin` requires PostgreSQL 17+).
+    - **Collation** — The collation order.
+    - **Character Type** — Affects categorization of characters (lower, upper, digit).
+    - **ICU Locale** — ICU locale ID when the ICU locale provider is used (PostgreSQL 15+).
+    - **ICU Rules** — Additional collation rules to customize the default collation (PostgreSQL 16+).
+    - **Builtin Locale** — Locale when the builtin provider is used (PostgreSQL 17+).
+    - **Connection Limit** — Maximum number of connections. The default (`-1`) allows unlimited connections.
+    - **Template?** — Set to **Yes** to make this database a template.
+  </Step>
+  <Step title="Assign privileges on the Security tab">
+    Use the **Privileges** panel to grant privileges to roles. Click the **Add** icon (+) to set:
+
+    - **Grantee** — The role to receive the privilege.
+    - **Privileges** — The specific privileges to grant.
+    - **Grantor** — Displays the current user as the default grantor.
+
+    Use the **Security Labels** panel to attach security labels by specifying a **Provider** and a **Security Label** value.
+  </Step>
+  <Step title="Set runtime parameters on the Parameters tab">
+    Click the **Add** icon (+) to add per-database configuration parameters. Select a **Name** from the drop-down, provide a **Value**, and optionally scope the parameter to a specific **Role**.
+  </Step>
+  <Step title="Apply schema restrictions on the Advanced tab">
+    Use the **Schema restriction** field to provide a SQL restriction against `pg_namespace` to limit which schemas appear in the pgAdmin browser. Separate multiple entries with a comma or tab.
+  </Step>
+  <Step title="Save">
+    Review the generated SQL on the **SQL** tab, then click **Save**.
+  </Step>
+</Steps>
+
+## Managing schemas
+
+A schema is a namespace within a database that organizes objects such as tables, functions, and types. To create a schema, you must be a database superuser or have the `CREATE` privilege.
+
+<Steps>
+  <Step title="Open the Schema dialog">
+    Expand the target database in the tree. Right-click **Schemas** and select **Create > Schema...**.
+  </Step>
+  <Step title="Fill in the General tab">
+    - **Name** — The schema name displayed in the pgAdmin tree.
+    - **Owner** — The role that owns the schema.
+    - **Comment** — Optional notes.
+  </Step>
+  <Step title="Assign privileges on the Security tab">
+    Use the **Privileges** panel to grant privileges to roles on the schema. Use the **Security Labels** panel to define security labels.
+  </Step>
+  <Step title="Configure default privileges">
+    The **Default Privileges** tab lets you grant privileges on objects that will be created within this schema. Use the nested tabs for tables, sequences, functions, and types to specify grantees and privileges.
+  </Step>
+</Steps>
+
+## Cluster-level objects
+
+Some objects reside at the cluster level and are shared across all databases on a server. Access these by right-clicking the appropriate node directly under the server in the tree.
+
+<AccordionGroup>
+  <Accordion title="Tablespaces">
+    A tablespace specifies a directory on the filesystem where PostgreSQL stores database files. To create a tablespace, right-click **Tablespaces** under the server node and select **Create > Tablespace...**.
+
+    When you create a database or table, you can assign a tablespace from the **Tablespace** field to control where the data is physically stored.
+  </Accordion>
+  <Accordion title="Roles">
+    Roles are cluster-level principals used for authentication and authorization. To create a role, right-click **Login/Group Roles** under the server node and select **Create > Login/Group Role...**.
+
+    The Role dialog includes tabs for **General**, **Definition**, **Privileges**, **Membership**, **Security**, and **Parameters**.
+  </Accordion>
+  <Accordion title="Resource groups">
+    Resource groups (available on EDB Advanced Server) limit CPU and memory usage for a group of users. Right-click **Resource Groups** and select **Create > Resource Group...** to define them.
+  </Accordion>
+</AccordionGroup>
+
+## Using the Grant wizard
+
+The **Grant Wizard** lets you manage privileges on multiple database objects from a single graphical interface.
+
+<Steps>
+  <Step title="Launch the wizard">
+    Select a database in the tree, then open **Tools > Grant Wizard**.
+  </Step>
+  <Step title="Select objects">
+    In the **Object Selection** window, use the search box or scroll through the list to find objects. Check the checkbox next to each object you want to modify. The table shows the **Object Type**, **Schema**, and **Name** for each object.
+  </Step>
+  <Step title="Assign privileges">
+    In the **Privileges Selection** window, click the **Add** icon (+) to create a privilege assignment. Select a **Grantee** role, check the desired privileges, and optionally enable **WITH GRANT OPTION** to allow the grantee to pass those privileges to others.
+
+    <Warning>
+      Revoking WITH GRANT OPTION removes privileges from any roles that received access through that grantee.
+    </Warning>
+  </Step>
+  <Step title="Review and finish">
+    The **Review Selection** window shows the generated SQL. Click **Finish** to apply the changes, or **Back** to revise.
+  </Step>
+</Steps>
+
+## Maintenance operations
+
+Use the **Maintenance** dialog to run `VACUUM`, `ANALYZE`, `REINDEX`, or `CLUSTER` on a database or specific table.
+
+To open it, right-click a database or table in the tree and select **Maintenance...**.
+
+<Tip>
+  While the Maintenance dialog is useful for ad-hoc operations, configure automatic VACUUM jobs to run on a regular schedule for routine maintenance.
+</Tip>
+
+<AccordionGroup>
+  <Accordion title="VACUUM">
+    Scans the selected database or table to reclaim storage used by dead tuples.
+
+    Options include:
+
+    - **FULL** — Compacts tables by writing a completely new version of the table file without dead space.
+    - **FREEZE** — Freezes data in a table when it will have no further updates.
+    - **ANALYZE** — Issues `ANALYZE` commands whenever table content has changed sufficiently.
+    - **DISABLE PAGE SKIPPING** — Disables all page-skipping behavior.
+    - **SKIP LOCKED** — Does not wait for conflicting locks (PostgreSQL 12+).
+    - **TRUNCATE** — Attempts to truncate empty pages at the end of the table to return disk space to the OS (PostgreSQL 12+).
+    - **PROCESS TOAST** — Processes the corresponding TOAST table for each relation (PostgreSQL 14+).
+    - **PROCESS MAIN** — Processes the main relation (PostgreSQL 16+).
+    - **SKIP DATABASE STATS** — Skips updating database-wide statistics about oldest unfrozen XIDs (PostgreSQL 16+).
+    - **ONLY DATABASE STATS** — Updates only the database-wide statistics about oldest unfrozen XIDs (PostgreSQL 16+).
+    - **INDEX CLEANUP** — Forces VACUUM to process indexes when there are more than zero dead tuples.
+    - **PARALLEL** — Runs index vacuum and cleanup in parallel using background workers (PostgreSQL 13+).
+    - **BUFFER USAGE LIMIT** — Sets the Buffer Access Strategy ring buffer size (PostgreSQL 16+).
+  </Accordion>
+  <Accordion title="ANALYZE">
+    Updates stored statistics used by the query planner to enable optimal query plan selection.
+
+    Options include:
+
+    - **SKIP LOCKED** — Does not wait for conflicting locks (PostgreSQL 12+).
+    - **BUFFER USAGE LIMIT** — Sets the Buffer Access Strategy ring buffer size (PostgreSQL 16+).
+  </Accordion>
+  <Accordion title="REINDEX">
+    Rebuilds indexes that may have become inefficient due to unusual data insertion patterns (for example, inserting rows with increasing index values while deleting low index values).
+
+    Options include:
+
+    - **SYSTEM** — Recreates all indexes on system catalogs within the current database. Only available when a database object is selected.
+    - **CONCURRENTLY** — Rebuilds the index without locking out concurrent inserts, updates, or deletes (PostgreSQL 12+).
+    - **TABLESPACE** — Rebuilds indexes on a new tablespace (PostgreSQL 14+).
+  </Accordion>
+  <Accordion title="CLUSTER">
+    Instructs PostgreSQL to cluster the selected table based on an index, physically reordering the rows on disk.
+  </Accordion>
+</AccordionGroup>
+
+To exclude status messages from the process output, set the **Verbose Messages** switch to **No**. Click **OK** to start the operation. pgAdmin runs the maintenance process in the background; you can monitor progress on the **Processes** tab.

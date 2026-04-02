@@ -1,0 +1,299 @@
+---
+title: "OAuth2 and OIDC authentication"
+description: "Configure pgAdmin to authenticate users through OAuth2 or OpenID Connect providers such as Google, GitHub, Microsoft Entra ID, Keycloak, and others."
+---
+
+pgAdmin supports both **OAuth2** and **OpenID Connect (OIDC)** authentication. You can configure one or more providers simultaneously so that users can choose which one to use at the login screen.
+
+<Note>
+OAuth2 / OIDC authentication is available in server mode only.
+</Note>
+
+## OAuth2 vs OIDC
+
+**OAuth2** is an authorization framework. When using plain OAuth2, pgAdmin calls the provider's userinfo endpoint to retrieve the user's profile after authentication.
+
+**OpenID Connect (OIDC)** is an identity layer built on top of OAuth2. When using OIDC, user identity is included directly in the ID token, which is more efficient and secure. pgAdmin automatically treats a provider as an OIDC provider when `OAUTH2_SERVER_METADATA_URL` is set.
+
+<Tip>
+Use `OAUTH2_SERVER_METADATA_URL` (the OIDC discovery endpoint) whenever your provider supports it. This is the recommended approach for modern providers like Microsoft Entra ID, Google, Keycloak, Auth0, and Okta.
+</Tip>
+
+## Enabling OAuth2
+
+Add `oauth2` to `AUTHENTICATION_SOURCES` in `config_local.py` or `config_system.py`:
+
+```python config_local.py
+# Show an OAuth2 button alongside the normal login form:
+AUTHENTICATION_SOURCES = ['oauth2', 'internal']
+
+# Allow OAuth2 auto-create users on first login:
+OAUTH2_AUTO_CREATE_USER = True
+```
+
+## Configuring a provider
+
+Providers are configured as a list of dictionaries in `OAUTH2_CONFIG`. You can add multiple providers by adding more entries to the list.
+
+### OIDC provider (recommended)
+
+```python config_local.py
+OAUTH2_CONFIG = [
+    {
+        'OAUTH2_NAME'                : 'my-oidc-provider',
+        'OAUTH2_DISPLAY_NAME'        : 'My OIDC Provider',
+        'OAUTH2_CLIENT_ID'           : 'your-client-id',
+        'OAUTH2_CLIENT_SECRET'       : 'your-client-secret',
+        'OAUTH2_SERVER_METADATA_URL' : 'https://provider.example.com/.well-known/openid-configuration',
+        'OAUTH2_SCOPE'               : 'openid email profile',
+        # OAUTH2_TOKEN_URL and OAUTH2_AUTHORIZATION_URL are discovered automatically.
+        # OAUTH2_USERINFO_ENDPOINT is optional when the ID token has email/sub claims.
+    }
+]
+```
+
+### Provider examples
+
+<AccordionGroup>
+  <Accordion title="Microsoft Entra ID (Azure AD)">
+    ```python config_local.py
+    OAUTH2_CONFIG = [
+        {
+            'OAUTH2_NAME'                : 'entra-id',
+            'OAUTH2_DISPLAY_NAME'        : 'Microsoft Entra ID',
+            'OAUTH2_CLIENT_ID'           : '<Application (client) ID>',
+            'OAUTH2_CLIENT_SECRET'       : '<Client secret>',
+            'OAUTH2_SERVER_METADATA_URL' : 'https://login.microsoftonline.com/<tenant-id>/v2.0/.well-known/openid-configuration',
+            'OAUTH2_SCOPE'               : 'openid email profile',
+            'OAUTH2_USERNAME_CLAIM'      : 'email',
+            'OAUTH2_ICON'                : 'fa-windows',
+            'OAUTH2_BUTTON_COLOR'        : '#0078d4',
+        }
+    ]
+    ```
+
+    Register pgAdmin as an App registration in Microsoft Entra ID. Set the **Redirect URI** to `https://<pgAdmin URL>/oauth2/authorize`.
+  </Accordion>
+  <Accordion title="Google">
+    ```python config_local.py
+    OAUTH2_CONFIG = [
+        {
+            'OAUTH2_NAME'                : 'google',
+            'OAUTH2_DISPLAY_NAME'        : 'Google',
+            'OAUTH2_CLIENT_ID'           : 'your-client-id.apps.googleusercontent.com',
+            'OAUTH2_CLIENT_SECRET'       : 'your-client-secret',
+            'OAUTH2_SERVER_METADATA_URL' : 'https://accounts.google.com/.well-known/openid-configuration',
+            'OAUTH2_SCOPE'               : 'openid email profile',
+            'OAUTH2_USERINFO_ENDPOINT'   : 'userinfo',
+            'OAUTH2_ICON'                : 'fa-google',
+            'OAUTH2_BUTTON_COLOR'        : '#4285f4',
+        }
+    ]
+    ```
+  </Accordion>
+  <Accordion title="GitHub">
+    GitHub does not support OIDC discovery. Configure it using the legacy OAuth2 approach with explicit endpoint URLs.
+
+    ```python config_local.py
+    OAUTH2_CONFIG = [
+        {
+            'OAUTH2_NAME'              : 'github',
+            'OAUTH2_DISPLAY_NAME'      : 'GitHub',
+            'OAUTH2_CLIENT_ID'         : 'your-client-id',
+            'OAUTH2_CLIENT_SECRET'     : 'your-client-secret',
+            'OAUTH2_TOKEN_URL'         : 'https://github.com/login/oauth/access_token',
+            'OAUTH2_AUTHORIZATION_URL' : 'https://github.com/login/oauth/authorize',
+            'OAUTH2_API_BASE_URL'      : 'https://api.github.com/',
+            'OAUTH2_USERINFO_ENDPOINT' : 'user',
+            'OAUTH2_SCOPE'             : 'user:email',
+            'OAUTH2_ICON'              : 'fa-github',
+            'OAUTH2_BUTTON_COLOR'      : '#24292e',
+        }
+    ]
+    ```
+
+    If users have private email addresses on GitHub, use `user/emails` as the `OAUTH2_USERINFO_ENDPOINT` instead of `user`.
+  </Accordion>
+  <Accordion title="Keycloak">
+    ```python config_local.py
+    OAUTH2_CONFIG = [
+        {
+            'OAUTH2_NAME'                : 'keycloak',
+            'OAUTH2_DISPLAY_NAME'        : 'Keycloak',
+            'OAUTH2_CLIENT_ID'           : 'pgadmin',
+            'OAUTH2_CLIENT_SECRET'       : 'your-client-secret',
+            'OAUTH2_SERVER_METADATA_URL' : 'https://keycloak.example.com/realms/myrealm/.well-known/openid-configuration',
+            'OAUTH2_SCOPE'               : 'openid email profile',
+            'OAUTH2_USERNAME_CLAIM'      : 'preferred_username',
+            'OAUTH2_LOGOUT_URL'          : 'https://keycloak.example.com/realms/myrealm/protocol/openid-connect/logout?post_logout_redirect_uri={redirect_uri}&id_token_hint={id_token}',
+        }
+    ]
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Redirect URI
+
+When registering pgAdmin as an OAuth2 application with your provider, set the redirect URI to:
+
+```
+https://<pgAdmin Server URL>/oauth2/authorize
+```
+
+Use `http://` if your pgAdmin instance does not serve over HTTPS.
+
+## Master password
+
+In multi-user server mode, pgAdmin uses the login password to encrypt saved PostgreSQL server passwords. Since OAuth2 users do not have a pgAdmin-managed password, you must enable the master password feature:
+
+```python config_local.py
+MASTER_PASSWORD_REQUIRED = True
+```
+
+With this setting, users are prompted to set a master password after their first OAuth2 login. That master password is then used as the encryption key for saved server passwords.
+
+## Username resolution
+
+When using OIDC (`OAUTH2_SERVER_METADATA_URL` is configured), pgAdmin resolves the username in this order:
+
+1. `OAUTH2_USERNAME_CLAIM` — if configured, pgAdmin checks the ID token first, then the userinfo endpoint.
+2. `email` claim from the ID token or userinfo endpoint.
+3. `preferred_username` claim from the ID token.
+4. `sub` claim from the ID token (always present in OIDC, used as last resort).
+
+```python config_local.py
+# Use a specific claim as the username:
+'OAUTH2_USERNAME_CLAIM': 'preferred_username'
+
+# Or leave it unset to use the automatic fallback (email → preferred_username → sub).
+```
+
+## Additional claims authorization
+
+Use `OAUTH2_ADDITIONAL_CLAIMS` to restrict access to users who have specific claims in their ID token or userinfo response. pgAdmin checks the ID token first (for OIDC providers), then falls back to the userinfo endpoint.
+
+```python config_local.py
+# Allow only users belonging to specific Azure AD groups:
+'OAUTH2_ADDITIONAL_CLAIMS': {
+    'groups': ['0760b6cf-170e-4a14-91b3-4b78e0739963'],
+    'wids'  : ['cf1c38e5-3621-4004-a7cb-879624dced7c'],
+}
+
+# Allow specific GitLab maintainer groups:
+'OAUTH2_ADDITIONAL_CLAIMS': {
+    'https://gitlab.org/claims/groups/maintainer': [
+        'kuberheads/applications',
+        'kuberheads/dba',
+    ],
+}
+```
+
+Users whose tokens do not contain a matching claim receive an authorization error.
+
+## PKCE and public clients
+
+OAuth providers support two client types:
+
+- **Confidential clients** have a client secret and authenticate to the token endpoint.
+- **Public clients** have no client secret (or one that cannot be safely stored).
+
+When `OAUTH2_CLIENT_SECRET` is set, pgAdmin treats the provider as a confidential client. When `OAUTH2_CLIENT_SECRET` is `None` or omitted, pgAdmin treats the provider as a public client and **requires PKCE**.
+
+```python config_local.py
+# Public client with PKCE:
+OAUTH2_CONFIG = [
+    {
+        'OAUTH2_NAME'                : 'my-oidc-public',
+        'OAUTH2_DISPLAY_NAME'        : 'My OIDC Provider (Public Client)',
+        'OAUTH2_CLIENT_ID'           : 'your-client-id',
+        'OAUTH2_CLIENT_SECRET'       : None,
+        'OAUTH2_SERVER_METADATA_URL' : 'https://provider.example.com/.well-known/openid-configuration',
+        'OAUTH2_SCOPE'               : 'openid email profile',
+        'OAUTH2_CHALLENGE_METHOD'    : 'S256',
+        'OAUTH2_RESPONSE_TYPE'       : 'code',
+    }
+]
+```
+
+To enable PKCE for a confidential client as well, add `OAUTH2_CHALLENGE_METHOD = 'S256'` and `OAUTH2_RESPONSE_TYPE = 'code'` to the provider config.
+
+## Azure Entra ID workload identity (AKS)
+
+pgAdmin can authenticate to Microsoft Entra ID without a client secret using an AKS Workload Identity projected service account token.
+
+```python config_local.py
+OAUTH2_CONFIG = [
+    {
+        'OAUTH2_NAME'                           : 'entra-workload-identity',
+        'OAUTH2_DISPLAY_NAME'                   : 'Microsoft Entra ID',
+        'OAUTH2_CLIENT_ID'                      : '<Application (client) ID>',
+        'OAUTH2_CLIENT_SECRET'                  : None,
+        'OAUTH2_CLIENT_AUTH_METHOD'             : 'workload_identity',
+        'OAUTH2_WORKLOAD_IDENTITY_TOKEN_FILE'   : '/var/run/secrets/azure/tokens/azure-identity-token',
+        'OAUTH2_SERVER_METADATA_URL'            : 'https://login.microsoftonline.com/<tenant-id>/v2.0/.well-known/openid-configuration',
+        'OAUTH2_SCOPE'                          : 'openid email profile',
+    }
+]
+```
+
+In your AKS deployment, annotate the ServiceAccount with the application client ID:
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pgadmin
+  namespace: pgadmin
+  annotations:
+    azure.workload.identity/client-id: "<Application (client) ID>"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgadmin
+  namespace: pgadmin
+spec:
+  template:
+    metadata:
+      labels:
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: pgadmin
+```
+
+<Note>
+The projected token file path can vary by cluster configuration. In many AKS setups it is provided via the `AZURE_FEDERATED_TOKEN_FILE` environment variable and mounted under `/var/run/secrets/azure/tokens/`.
+</Note>
+
+## Multi-provider setup
+
+Add multiple provider entries to `OAUTH2_CONFIG` to display more than one OAuth2 login button. pgAdmin renders a separate button for each entry.
+
+```python config_local.py
+AUTHENTICATION_SOURCES = ['oauth2', 'internal']
+
+OAUTH2_CONFIG = [
+    {
+        'OAUTH2_NAME'                : 'google',
+        'OAUTH2_DISPLAY_NAME'        : 'Google',
+        # ... Google config ...
+    },
+    {
+        'OAUTH2_NAME'                : 'entra-id',
+        'OAUTH2_DISPLAY_NAME'        : 'Microsoft',
+        # ... Entra ID config ...
+    },
+]
+```
+
+## SSL certificate verification
+
+If your OAuth2 provider uses a self-signed certificate, disable certificate verification:
+
+```python config_local.py
+'OAUTH2_SSL_CERT_VERIFICATION': False
+```
+
+<Warning>
+Disabling SSL certificate verification exposes connections to man-in-the-middle attacks. Only use this setting in development or with trusted internal providers.
+</Warning>

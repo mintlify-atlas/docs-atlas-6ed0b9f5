@@ -1,122 +1,114 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "pgAdmin 4",
+  "theme": "maple",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#040404",
+    "light": "#356c94",
+    "dark": "#94b4c5"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/ab517765-c024-401f-afb7-b879b8bb8570.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/pgadmin-org/pgadmin4"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/pgadmin-org/pgadmin4"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Getting Started",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Overview",
+            "pages": ["introduction", "getting-started/deployment"]
+          },
+          {
+            "group": "Deployment",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "getting-started/desktop-deployment",
+              "getting-started/server-deployment",
+              "getting-started/container-deployment"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Authentication & Users",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "getting-started/login",
+              "getting-started/user-management",
+              "getting-started/mfa",
+              "getting-started/ldap",
+              "getting-started/oauth2",
+              "getting-started/kerberos"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Using pgAdmin",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Interface",
             "pages": [
-              "api-reference/introduction"
+              "using/user-interface",
+              "using/connecting-to-servers",
+              "using/browser-tree"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Database Management",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "using/managing-databases",
+              "using/managing-tables",
+              "using/backup-restore"
+            ]
+          },
+          {
+            "group": "Developer Tools",
+            "pages": [
+              "using/query-tool",
+              "using/debugger",
+              "using/erd-tool",
+              "using/schema-diff",
+              "using/psql-tool",
+              "using/ai-tools"
+            ]
+          },
+          {
+            "group": "Automation & Jobs",
+            "pages": [
+              "using/pgagent",
+              "using/cloud-deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Configuration",
+        "groups": [
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/config-reference",
+              "configuration/external-database",
+              "configuration/preferences"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing/overview",
+              "contributing/coding-standards",
+              "contributing/translations"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

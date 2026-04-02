@@ -1,0 +1,99 @@
+---
+title: "Logging in to pgAdmin"
+description: "How to log in to pgAdmin, recover a forgotten password, and manage account lockouts."
+---
+
+Use the **Login** page to authenticate your connection to pgAdmin. The login experience differs slightly depending on whether you are running pgAdmin in server mode or desktop mode.
+
+## Server mode vs desktop mode
+
+**Server mode** requires you to authenticate every time you open pgAdmin. On first launch, you are prompted to create an administrator account (email address and password). All subsequent logins use those credentials, or credentials from an external authentication source such as LDAP, OAuth2, or Kerberos.
+
+**Desktop mode** generates a random password internally and does not prompt you to log in. pgAdmin opens directly to the browser interface. You do not need to supply credentials in desktop mode.
+
+<Note>
+If the pgAdmin server is restarted, you will be logged out and must log in again.
+</Note>
+
+## Logging in
+
+<Steps>
+  <Step title="Open the login page">
+    Navigate to your pgAdmin URL. The login page displays an **Email Address/Username** field and a **Password** field.
+  </Step>
+  <Step title="Enter your credentials">
+    - If you are using an internal pgAdmin account, enter the email address associated with your account.
+    - If LDAP authentication is enabled, enter your LDAP username in the **Email Address/Username** field and your LDAP password in the **Password** field.
+  </Step>
+  <Step title="Click Login">
+    Click the **Login** button to authenticate. On success, pgAdmin opens to the browser interface and loads the server definitions associated with your account.
+  </Step>
+</Steps>
+
+## Master password
+
+When you use pgAdmin in desktop mode, or when your server-mode deployment uses OAuth2, Kerberos, or WebServer authentication, pgAdmin cannot use your login password to encrypt saved server passwords. In these cases, pgAdmin uses a **master password** as the encryption key.
+
+- You are prompted to set a master password the first time you save a server password.
+- Once set, the master password re-encrypts all existing saved passwords.
+- The master password is never written to disk. It is held in memory only, so you will be prompted again each time pgAdmin restarts.
+
+<Warning>
+Resetting the master password removes all saved server passwords and closes all existing connections.
+</Warning>
+
+<Note>
+From pgAdmin 7.2 onwards, desktop mode uses the operating system's native password store by default and does not require a master password. If the OS password store is unavailable, pgAdmin falls back to master password behavior.
+</Note>
+
+You can disable the master password requirement by setting `MASTER_PASSWORD_REQUIRED = False` in `config_local.py`, but this is not recommended. Without a master password, saved passwords are encrypted using a key derived from the configuration database, which may expose credentials if the database is compromised.
+
+## Recovering a forgotten password
+
+If you cannot supply your password, use the password recovery utility built into the login page.
+
+<Steps>
+  <Step title="Click 'Forgotten your password?'">
+    On the login page, click the **Forgotten your password?** link to open the recovery form.
+  </Step>
+  <Step title="Enter your email address">
+    Provide the email address associated with your account in the **Email Address** field.
+  </Step>
+  <Step title="Click Recover Password">
+    Click the **Recover Password** button. pgAdmin sends an email to the address you entered with instructions to reset your password.
+  </Step>
+</Steps>
+
+<Note>
+LDAP passwords cannot be recovered through this page. If you enter an LDAP username and attempt recovery, pgAdmin will display an error and ask you to contact your LDAP administrator.
+</Note>
+
+If you have forgotten the email address associated with your account, contact your pgAdmin administrator.
+
+## Changing your password
+
+After logging in, you can change your password through the **Change Password** dialog:
+
+1. Open the **Change Password** dialog from the user menu.
+2. Enter your current password in the **Current Password** field.
+3. Enter your new password in the **New Password** field.
+4. Re-enter the new password in the **Confirm Password** field.
+5. Click **Save**.
+
+The minimum password length is 6 characters by default. You can increase this minimum by setting `PASSWORD_LENGTH_MIN` in `config_local.py`.
+
+<Tip>
+Use a mix of upper and lower case letters, numbers, and symbols. Change your password at least every ninety days.
+</Tip>
+
+## Account lockout
+
+pgAdmin can lock an account after a set number of consecutive failed login attempts. This is controlled by the `MAX_LOGIN_ATTEMPTS` configuration parameter, which defaults to `3`.
+
+```python config_local.py
+# Lock the account after 3 failed login attempts.
+# Set to 0 to disable lockout entirely.
+MAX_LOGIN_ATTEMPTS = 3
+```
+
+When an account is locked, an administrator can unlock it from the **User Management** screen by toggling off the **Locked** switch on the user's record.
